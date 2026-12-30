@@ -315,6 +315,24 @@ kanvas.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' ||
 
 $('b-buka').onclick = () => pergi('susun'); $('k-kiri').onclick = () => jiran(-1); $('k-kanan').onclick = () => jiran(1); $('k-aras').onclick = () => keAras(K); $('f-kiri').onclick = () => jalurKe(-1); $('f-kanan').onclick = () => jalurKe(1);
 $('l-langkau').onclick = () => lawatan && tamatLawat(lawatan);
+// ---------- mod tangan (kamera), hanya bila dihidupkan
+let tamatTangan = null, sediaTangan = false; const ID = new WeakMap(); let bilID = 0; const idEl = (e) => { if (!ID.has(e)) ID.set(e, 'e' + ++bilID); return ID.get(e); }; let elKini = null;
+const tangan = {
+  tinggal() { if (elKini) { elKini.classList.remove('kini-tangan'); elKini = null; } },
+  cari(x, y) { // butang atau label paling hampir dengan titik, jika tiada: bilik atau aras dalam 3D
+    let e = document.elementFromPoint(x, y)?.closest('button'); if (!e) { let had = 34; for (const q of document.querySelectorAll('button')) { const k = q.getBoundingClientRect(); if (!k.width || getComputedStyle(q).visibility === 'hidden' || q.closest('.sorok,[hidden]')) continue; const j = Math.hypot(Math.max(k.left - x, 0, x - k.right), Math.max(k.top - y, 0, y - k.bottom)); if (j < had) { had = j; e = q; } } }
+    if (e !== elKini) { this.tinggal(); if (e) { elKini = e; e.classList.add('kini-tangan'); } } if (e) return { id: idEl(e), tekan: () => e.click() };
+    if (lawatan || document.elementFromPoint(x, y) !== kanvas) return null; const t = sasaran(x, y); if (!t || t === B) return null; return { id: typeof t === 'string' ? t : t.id, tekan: () => pilih(x, y) };
+  },
+  pusing(th, ph, z) { if (lawatan || terbangKini || !$('besar').hidden) return; senyap = 0; kawal.autoRotate = false; sfera.setFromVector3(vt.copy(cam.position).sub(kawal.target)); sfera.theta += th; sfera.phi = jepit(sfera.phi + ph, 0.12, kawal.maxPolarAngle); sfera.radius = jepit(sfera.radius * z, 18, 260); cam.position.setFromSpherical(sfera).add(kawal.target); cam.lookAt(kawal.target); },
+  lepas() { this.tinggal(); tamatTangan = null; $('b-tangan').setAttribute('aria-pressed', 'false'); }
+};
+async function togolTangan() {
+  if (tamatTangan) return tamatTangan(); if (sediaTangan) return; sediaTangan = true; $('b-tangan').setAttribute('aria-pressed', 'true');
+  try { const { mulaTangan } = await import('./tangan.js'); tamatTangan = await mulaTangan(tangan); } catch (e) { console.warn(e); $('b-tangan').setAttribute('aria-pressed', 'false'); petua(e.name === 'NotAllowedError' ? 'Allow the camera in your browser to use hand control' : e.name === 'NotFoundError' ? 'No camera found on this device' : 'Hand control could not start. The mouse still works.'); }
+  sediaTangan = false;
+}
+$('b-tangan').onclick = togolTangan;
 $('b-film').onclick = $('b-video').onclick = () => besar('film.mp4', '', true);
 $('b-penuh').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch { /* tidak disokong */ } };
 if (!document.documentElement.requestFullscreen) $('b-penuh').hidden = true;
@@ -323,7 +341,7 @@ addEventListener('keydown', (e) => {
   const i = K ? KOD.indexOf(K) : -1, n = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[e.key];
   if (n) { e.preventDefault(); if (S === 'rumah') n > 0 && pergi('susun'); else if (S === 'susun') n > 0 ? keAras('G') : pergi('rumah'); else if (S === 'bilik') jiran(n); else { const u = urutan().filter((b) => b.a === K); keBilik(n > 0 ? u[0] : u[u.length - 1]); } }
   else if (e.key === 'ArrowUp' && K) { e.preventDefault(); if (i < 6) keAras(KOD[i + 1]); } else if (e.key === 'ArrowDown' && K) { e.preventDefault(); if (i > 0) keAras(KOD[i - 1]); }
-  else if (e.key === 'Escape' || e.key === 'Backspace') balik(); else if (e.key === 'Enter' && S === 'bilik' && e.target === document.body) lawat(B); else if (e.key === 'f') $('b-penuh').click(); else if (e.key === 'Home') pergi('rumah'); else if (e.key === '/') { e.preventDefault(); teks.focus(); }
+  else if (e.key === 'Escape' || e.key === 'Backspace') balik(); else if (e.key === 'Enter' && S === 'bilik' && e.target === document.body) lawat(B); else if (e.key === 'f') $('b-penuh').click(); else if (e.key === 'h') togolTangan(); else if (e.key === 'Home') pergi('rumah'); else if (e.key === '/') { e.preventDefault(); teks.focus(); }
 });
 
 // ---------- gelung
@@ -351,6 +369,6 @@ function maju(dt, t) {
     renderer.setAnimationLoop(gelung); $('muat').style.opacity = 0; setTimeout(() => $('muat').remove(), 800);
     const h = location.hash.slice(1); await pandang('rumah', 3.4); $('mula').classList.toggle('sorok', S !== 'rumah'); senyap = 0;
     const r = D.bilik.find((x) => x.id === h), l = D.aras.find((x) => 'level-' + huruf(x.k).toLowerCase() === h); if (r) keBilik(r); else if (l) keAras(l.k); else if (h === 'levels') pergi('susun');
-    self.__siap = 1; self.__uji = { maju, lawat, pergi, keBilik, keAras, keadaan: () => [S, K, B?.id, !!terbangKini, gerak.size], D };
+    self.__siap = 1; self.__uji = { tangan, togolTangan, maju, lawat, pergi, keBilik, keAras, keadaan: () => [S, K, B?.id, !!terbangKini, gerak.size], D };
   } catch (e) { console.error(e); $('muat').querySelector('span').textContent = 'This device could not open the 3D view. Please try another browser.'; }
 })();
