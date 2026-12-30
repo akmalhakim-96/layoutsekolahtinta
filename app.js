@@ -346,7 +346,7 @@ const tangan = {
 };
 async function togolTangan() {
   if (tamatTangan) return tamatTangan(); if (sediaTangan) return; sediaTangan = true; $('b-tangan').setAttribute('aria-pressed', 'true');
-  try { const { mulaTangan } = await import('./tangan.js'); tamatTangan = await mulaTangan(tangan); } catch (e) { console.warn(e); $('b-tangan').setAttribute('aria-pressed', 'false'); petua(e.name === 'NotAllowedError' ? 'Allow the camera in your browser to use hand control' : e.name === 'NotFoundError' ? 'No camera found on this device' : 'Hand control could not start. The mouse still works.'); }
+  try { const { mulaTangan } = await import('./tangan.js'); tamatTangan = await mulaTangan(tangan); } catch (e) { console.warn(e); $('b-tangan').setAttribute('aria-pressed', 'false'); petua(e.name === 'TiadaKamera' ? 'Open this page in Chrome or Safari to use the camera' : e.name === 'NotReadableError' ? 'Another app is using the camera. Close it and try again' : e.name === 'NotAllowedError' ? 'Allow the camera in your browser to use hand control' : e.name === 'NotFoundError' ? 'No camera found on this device' : 'Hand control could not start. The mouse still works.'); }
   sediaTangan = false;
 }
 $('b-tangan').onclick = togolTangan;
