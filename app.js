@@ -322,6 +322,12 @@ const sinar = new THREE.Raycaster(), tikus = new THREE.Vector2(), satah = new TH
 kanvas.addEventListener('pointerdown', (e) => { tekan = { x: e.clientX, y: e.clientY, t: performance.now(), n: (tekan?.n || 0) + 1 }; senyap = 0; kawal.autoRotate = false; });
 kanvas.addEventListener('pointerup', (e) => { const q = tekan; if (!q) return; const d = Math.hypot(e.clientX - q.x, e.clientY - q.y), ms = performance.now() - q.t; tekan = null; if (d < 9 && ms < 500) pilih(e.clientX, e.clientY); });
 kanvas.addEventListener('pointercancel', () => (tekan = null)); kanvas.addEventListener('wheel', () => { senyap = 0; kawal.autoRotate = false; }, { passive: true });
+const kotakSinar = new THREE.Box3(), titikSinar = new THREE.Vector3();
+function sasaranRingan(x, y) { // untuk mod tangan: uji kotak sahaja, jauh lebih murah daripada setiap segi tiga model
+  if (S !== 'rumah' && S !== 'susun') return sasaran(x, y); tikus.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); sinar.setFromCamera(tikus, cam);
+  if (S === 'rumah') { kotakSinar.min.set(-17, 0, -19); kotakSinar.max.set(17, 27, 24); return sinar.ray.intersectsBox(kotakSinar) ? 'buka' : null; }
+  let had = Infinity, t = null; KOD.slice(0, 7).forEach((k, i) => { const y0 = PK[i] + offset(k); kotakSinar.min.set(-17, y0 - 0.4, -19); kotakSinar.max.set(16.5, y0 + 2, 8); const p = sinar.ray.intersectBox(kotakSinar, titikSinar); if (p) { const j = p.distanceTo(sinar.ray.origin); if (j < had) { had = j; t = k; } } }); return t;
+}
 function sasaran(x, y) {
   tikus.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); sinar.setFromCamera(tikus, cam);
   if (S === 'rumah') return sinar.intersectObject(bangunan, true).length ? 'buka' : null;
@@ -329,7 +335,7 @@ function sasaran(x, y) {
   satah.constant = -(yAras(K) + 0.5); const p = sinar.ray.intersectPlane(satah, v); if (!p) return null;
   return D.bilik.filter((b) => b.a === K && Math.abs(p.x - b.x) < b.w / 2 && Math.abs(p.z - b.z) < b.d / 2).sort((a, b) => a.w * a.d - b.w * b.d)[0] || null;
 }
-function pilih(x, y) { if (lawatan) return; const t = sasaran(x, y); if (!t) return S === 'bilik' ? keAras(K) : 0; if (t === 'buka') pergi('susun'); else if (typeof t === 'string') keAras(t); else if (t !== B) lawat(t); }
+function pilih(x, y, t = sasaran(x, y)) { if (lawatan) return; if (!t) return S === 'bilik' ? keAras(K) : 0; if (t === 'buka') pergi('susun'); else if (typeof t === 'string') keAras(t); else if (t !== B) lawat(t); }
 kanvas.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || tekan || lawatan) return; const t = sasaran(e.clientX, e.clientY); kanvas.style.cursor = t ? 'pointer' : ''; if (S === 'susun') L.forEach((o) => o.e.classList.toggle('kini', o.a?.k === t)); });
 
 $('b-buka').onclick = () => pergi('susun'); $('k-kiri').onclick = () => jiran(-1); $('k-kanan').onclick = () => jiran(1); $('k-aras').onclick = () => keAras(K); $('f-kiri').onclick = () => jalurKe(-1); $('f-kanan').onclick = () => jalurKe(1);
@@ -341,7 +347,7 @@ const tangan = {
   cari(x, y) { // butang atau label paling hampir dengan titik, jika tiada: bilik atau aras dalam 3D
     let e = document.elementFromPoint(x, y)?.closest('button'); if (!e) { let had = 34; for (const q of document.querySelectorAll('button')) { const k = q.getBoundingClientRect(); if (!k.width || getComputedStyle(q).visibility === 'hidden' || q.closest('.sorok,[hidden]')) continue; const j = Math.hypot(Math.max(k.left - x, 0, x - k.right), Math.max(k.top - y, 0, y - k.bottom)); if (j < had) { had = j; e = q; } } }
     if (e !== elKini) { this.tinggal(); if (e) { elKini = e; e.classList.add('kini-tangan'); } } if (e) return { id: idEl(e), tekan: () => e.click() };
-    if (lawatan || document.elementFromPoint(x, y) !== kanvas) return null; const t = sasaran(x, y); if (!t || t === B) return null; return { id: typeof t === 'string' ? t : t.id, tekan: () => pilih(x, y) };
+    if (lawatan || document.elementFromPoint(x, y) !== kanvas) return null; const t = sasaranRingan(x, y); if (!t || t === B) return null; return { id: typeof t === 'string' ? t : t.id, tekan: () => pilih(x, y, t) };
   },
   pusing(th, ph, z) { if (lawatan || terbangKini || !$('besar').hidden) return; senyap = 0; kawal.autoRotate = false; sfera.setFromVector3(vt.copy(cam.position).sub(kawal.target)); sfera.theta += th; sfera.phi = jepit(sfera.phi + ph, 0.12, kawal.maxPolarAngle); sfera.radius = jepit(sfera.radius * z, Math.max(18, kawal.minDistance), 260); cam.position.setFromSpherical(sfera).add(kawal.target); cam.lookAt(kawal.target); },
   lepas() { this.tinggal(); tamatTangan = null; $('b-tangan').setAttribute('aria-pressed', 'false'); }
@@ -402,7 +408,13 @@ async function mulaPembuka(v) {
 // ---------- gelung
 let lebar = 0, tinggi = 0, lalu = performance.now();
 function saiz() { const w = innerWidth, h = innerHeight; if (w === lebar && h === tinggi) return; const dulu = lebar; lebar = w; tinggi = h; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); L.forEach((o) => (o.w = o.h = 0)); if (dulu && D && !terbangKini && !lawatan) pandang(S, 0.6); }
+let bilBingkai = 0, jumBingkai = 0;
+function ikutKuasa(ms) { // peranti perlahan: turunkan ketajaman sedikit demi sedikit supaya gerakan kekal lancar
+  if (document.hidden || ms > 250 || document.body.className === 'mod-pembuka') { bilBingkai = jumBingkai = 0; return; } jumBingkai += ms; if (++bilBingkai < 45) return;
+  const purata = jumBingkai / bilBingkai, r = renderer.getPixelRatio(); bilBingkai = jumBingkai = 0; if (purata > 28 && r > 1) { renderer.setPixelRatio(Math.max(1, r - 0.25)); renderer.setSize(innerWidth, innerHeight, false); }
+}
 function gelung(t) {
+  ikutKuasa(t - lalu);
   const dt = Math.min(lawatan || document.body.className === 'mod-pembuka' ? 0.12 : 0.05, (t - lalu) / 1000); lalu = t; saiz(); maju(dt, t);
   if (rehatLukis) return; kubah.position.copy(cam.position); renderer.render(scene, cam); lukisLabel();
 }

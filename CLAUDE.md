@@ -8,13 +8,13 @@ Repo ini AWAM dan terus menjadi laman https://layout.sekolahtinta.my (GitHub Pag
 - Tekan kelas: pandangan POV (tiada model drone kelihatan) dari Main Entrance, ikut TANGGA belakang kiri, sampai ke kelas, kemudian kad gambar dan maklumat ringkas. Gaya peta mencari kedai di mall: laluan emas, anak panah, pin merah. Maksimum 6 saat (`HAD` dalam app.js).
 - Pembukaan (untuk pembentangan): logo penuh tanpa kotak putih di atas latar langit, butang Start, `intro.mp4` (KLCC ke sekolah, ada suara), "Welcome to Sekolah Tinta", bangunan biru bertukar menjadi 3D, terus ke pusingan 360. Ada Skip. Pautan terus (`#id-bilik`) melangkau pembukaan.
 - Pusingan di paparan utama dari ATAS: kamera tidak boleh turun hingga menembusi bangunan jiran (had dalam `pandang`).
-- Mod tangan (butang tangan atau kekunci H): satu tangan 5 jari ditahan = pilih; dua tangan = pusing dan zum. Hanya bila dihidupkan; tetikus sentiasa berfungsi. Video kamera tidak meninggalkan peranti.
+- Mod tangan (butang tangan atau kekunci H): satu tangan 5 jari ditahan = pilih; satu tangan digenggam dan digerakkan = pusing; dua tangan = pusing dan zum. Hanya bila dihidupkan; tetikus sentiasa berfungsi. Video kamera tidak meninggalkan peranti.
 - Nama aras: Basement (Parking), G (Office), M (Classrooms), 1 (Hall), 2 (Labs), 3 (Classrooms), 4 (Classrooms). Pelan kelas ikut 2027. Bilik CCTV dan stor sengaja tidak dilabel; masjid di sebelah sekolah tidak dilabel.
 
 ## Fail
 - `app.js`: pentas three.js, keadaan rumah > susun > aras > bilik, `lawat()` = POV. `self.__uji` untuk ujian; `__uji.maju(dt, t)` memajukan animasi tanpa melukis.
 - `mulaPembuka()` dan `PEMBUKA` dalam app.js: kamera bingkai terakhir `intro.mp4` dijajarkan dengan model 3D. Jika video ditukar, kemas kini `pos`, `arah`, `atas`, `fov` dan `sebut`.
-- `tangan.js`, `tangan/`: MediaPipe Hand Landmarker, dihos sendiri, dimuat hanya bila dihidupkan. Enjin CPU dahulu (paling serasi), GPU sebagai sandaran.
+- `tangan.js`, `tangan/`: MediaPipe Hand Landmarker, dihos sendiri, dimuat hanya bila dihidupkan. Pengesanan berjalan dalam `tangan/pekerja.js` (benang berasingan, supaya 3D tidak tersekat); benang utama hanya sandaran.
 - `data.json`: aras dan bilik (`f` gambar, `v` video, `dk` jiran). `rute.json`: laluan lantai, `naik` (pintu ke tangga) dan `r[id]`.
 - `m/aras.glb` model aras, `m/sekolah_tinta.glb` bangunan, `m/sekitar.glb` persekitaran, `film.mp4` filem pendek.
 - Tiada langkah binaan. Uji dengan Playwright (swiftshader) pada 1280x720 dan 390x780.
