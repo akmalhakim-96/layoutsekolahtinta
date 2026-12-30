@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://layout.sekolahtinta.my/sitemap.xml
