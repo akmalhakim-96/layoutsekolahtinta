@@ -2,7 +2,7 @@
 
 Laman: https://layout.sekolahtinta.my
 
-Pusing bangunan, buka aras, tekan kelas. Pandangan terbang dari pintu utama, naik tangga, sampai ke kelas (tidak lebih 6 saat), kemudian gambar dan maklumat dipaparkan.
+Pusing bangunan, buka aras, tekan kelas. Dari luar, garisan emas ditunjukkan dari pagar, naik tangga, sampai ke kelas (tidak lebih 6 saat), kemudian gambar dan maklumat dipaparkan.
 
 - `data.json`: nama aras, bilik, gambar (`f`) dan video (`v`)
 - `rute.json`: laluan drone ke setiap bilik

@@ -13,7 +13,7 @@ body{font:500 17px/1.5 Poppins,system-ui,sans-serif;color:var(--ink);-webkit-tap
 button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
 :focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 #pentas{position:fixed;inset:0}#pentas canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}#pentas canvas:active{cursor:grabbing}
-#tanda,#garis{position:fixed;inset:0;pointer-events:none;overflow:hidden}#garis{width:100%;height:100%}
+#tanda,#garis,#penanda{position:fixed;inset:0;pointer-events:none;overflow:hidden}#garis{width:100%;height:100%}
 #garis line{stroke:var(--sun);stroke-width:2;opacity:.9}#garis circle{fill:var(--sun)}
 /* atas */
 #atas{position:fixed;inset:0 0 auto;display:flex;gap:10px;align-items:center;padding:16px 20px;pointer-events:none;z-index:6}#atas>*{pointer-events:auto}
@@ -56,11 +56,12 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 #pembuka p{position:absolute;left:0;right:0;top:7%;margin:0;padding:0 20px;text-align:center;font-weight:700;font-size:clamp(22px,3vw,40px);line-height:1.1;text-shadow:0 2px 24px rgba(3,10,28,.7);opacity:0;transform:translateY(16px);transition:opacity .7s,transform .9s cubic-bezier(.2,.9,.2,1)}#pembuka p.ada{opacity:1;transform:none}#pembuka strong{display:block;font-weight:800;font-size:clamp(44px,8vw,112px);letter-spacing:-.025em;line-height:1.02}
 .mod-pembuka #atas,.mod-pembuka #mula{opacity:0;pointer-events:none}
 #lawat{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);display:flex;gap:22px;align-items:center;background:var(--paper);border-radius:14px;padding:12px 14px 12px 24px;z-index:6;transition:opacity .4s;max-width:calc(100vw - 20px)}#lawat strong{display:block;font-size:26px;font-weight:800;line-height:1.15}#lawat span{color:var(--mute);font-weight:600;white-space:nowrap}
+@media(min-width:821px){#lawat{left:20px;transform:none}}
 .mod-lawat #cari,.mod-lawat #rel,.mod-lawat #tajuk{opacity:0;pointer-events:none}.terbang{width:100%;margin-top:14px}#jalur video{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer;background:#0b1a33}
 .klip{position:absolute;left:32px;bottom:32px;display:flex;gap:14px;align-items:center;color:#fff;font-weight:800;font-size:clamp(26px,4vw,52px);letter-spacing:-.015em;text-shadow:0 2px 20px rgba(0,0,0,.7);pointer-events:none}.klip b{width:1.5em;height:1.5em;border-radius:12px;background:var(--sun);color:var(--ink);display:grid;place-items:center;text-shadow:none;font-size:.8em}
 #b-tangan[aria-pressed=true]{background:var(--sun)}.kini-tangan{outline:4px solid var(--sun);outline-offset:3px}
 #cermin{position:fixed;left:92px;bottom:20px;width:clamp(260px,24vw,440px);border-radius:14px;overflow:hidden;background:#0b1a33;color:#fff;z-index:7;box-shadow:0 0 0 3px var(--sun);pointer-events:none}#cermin video{display:block;width:100%;transform:scaleX(-1)}#cermin canvas{display:block;width:100%}#cermin.menegak{width:200px}#cermin p{margin:0;padding:8px 12px 10px;font-size:14px;line-height:1.35;font-weight:600}
-.mod-rumah #cermin,.mod-aras #cermin{left:auto;right:20px}
+.mod-rumah #cermin,.mod-aras #cermin,.mod-lawat #cermin{left:auto;right:20px}
 #titik{position:fixed;left:0;top:0;width:0;height:0;z-index:25;pointer-events:none}#titik svg{position:absolute;left:-46px;top:-46px;width:92px;height:92px;transform:rotate(-90deg);filter:drop-shadow(0 2px 8px rgba(6,20,46,.6))}#titik circle{fill:rgba(255,255,255,.18);stroke:#fff;stroke-width:5}#titik circle+circle{fill:none;stroke:var(--sun);stroke-width:12;stroke-dasharray:100;stroke-dashoffset:100}#titik.ada circle:first-child{fill:rgba(255,197,49,.3)}#titik.tekan circle:first-child{fill:var(--sun)}#titik.genggam circle:first-child{fill:var(--sun);stroke:var(--ink)}#titik.genggam svg{width:68px;height:68px;left:-34px;top:-34px}
 #petua{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:rgba(10,24,46,.86);color:#fff;font-weight:600;padding:10px 18px;border-radius:10px;z-index:2;pointer-events:none;transition:opacity .5s;white-space:nowrap}
 @media(max-width:820px){
@@ -77,7 +78,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
 </head><body>
-<div id="pentas"></div><svg id="garis" aria-hidden="true"></svg><div id="tanda"></div>
+<div id="pentas"></div><svg id="garis" aria-hidden="true"></svg><div id="tanda"></div><div id="penanda" aria-hidden="true"></div>
 <div id="atas">
  <nav id="jejak" aria-label="You are here"></nav><div class="ruang"></div>
  <form id="cari" role="search" onsubmit="return false"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><input id="c-teks" type="search" placeholder="Find a class or room" aria-label="Find a class or room" autocomplete="off"><div id="hasil" hidden></div></form>
