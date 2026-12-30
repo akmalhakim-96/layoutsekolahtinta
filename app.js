@@ -350,7 +350,7 @@ const tangan = {
     if (lawatan || document.elementFromPoint(x, y) !== kanvas) return null; const t = sasaranRingan(x, y); if (!t || t === B) return null; return { id: typeof t === 'string' ? t : t.id, tekan: () => pilih(x, y, t) };
   },
   pusing(th, ph, z) { if (lawatan || terbangKini || !$('besar').hidden) return; senyap = 0; kawal.autoRotate = false; sfera.setFromVector3(vt.copy(cam.position).sub(kawal.target)); sfera.theta += th; sfera.phi = jepit(sfera.phi + ph, 0.12, kawal.maxPolarAngle); sfera.radius = jepit(sfera.radius * z, Math.max(18, kawal.minDistance), 260); cam.position.setFromSpherical(sfera).add(kawal.target); cam.lookAt(kawal.target); },
-  lepas() { this.tinggal(); tamatTangan = null; $('b-tangan').setAttribute('aria-pressed', 'false'); }
+  lepas() { this.tinggal(); tamatTangan = null; pulihTajam(); $('b-tangan').setAttribute('aria-pressed', 'false'); }
 };
 async function togolTangan() {
   if (tamatTangan) return tamatTangan(); if (sediaTangan) return; sediaTangan = true; $('b-tangan').setAttribute('aria-pressed', 'true');
@@ -413,9 +413,10 @@ async function mulaPembuka(v) {
 let lebar = 0, tinggi = 0, lalu = performance.now();
 function saiz() { const w = innerWidth, h = innerHeight; if (w === lebar && h === tinggi) return; const dulu = lebar; lebar = w; tinggi = h; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); L.forEach((o) => (o.w = o.h = 0)); if (dulu && D && !terbangKini && !lawatan) pandang(S, 0.6); }
 let bilBingkai = 0, jumBingkai = 0;
-function ikutKuasa(ms) { // peranti perlahan: turunkan ketajaman sedikit demi sedikit supaya gerakan kekal lancar
-  if (document.hidden || ms > 250 || document.body.className === 'mod-pembuka') { bilBingkai = jumBingkai = 0; return; } jumBingkai += ms; if (++bilBingkai < 45) return;
-  const purata = jumBingkai / bilBingkai, r = renderer.getPixelRatio(); bilBingkai = jumBingkai = 0; if (purata > 28 && r > 1) { renderer.setPixelRatio(Math.max(1, r - 0.25)); renderer.setSize(innerWidth, innerHeight, false); }
+const pulihTajam = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, kecil() ? 1.75 : 2)); renderer.setSize(innerWidth, innerHeight, false); };
+function ikutKuasa(ms) { // hanya semasa mod tangan pada peranti perlahan: turunkan ketajaman sedikit demi sedikit supaya gerakan kekal lancar
+  if (document.hidden || ms > 250 || !tamatTangan) { bilBingkai = jumBingkai = 0; return; } jumBingkai += ms; if (++bilBingkai < 45) return;
+  const purata = jumBingkai / bilBingkai, r = renderer.getPixelRatio(); bilBingkai = jumBingkai = 0; const lantaiR = Math.min(r, 1.35); if (purata > 28 && r > lantaiR) { renderer.setPixelRatio(Math.max(lantaiR, r - 0.25)); renderer.setSize(innerWidth, innerHeight, false); }
 }
 function gelung(t) {
   ikutKuasa(t - lalu);

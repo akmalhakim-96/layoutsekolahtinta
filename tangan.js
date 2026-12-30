@@ -33,10 +33,13 @@ export async function mulaTangan(api) {
   const tamat = () => { hidup = false; cancelAnimationFrame(rid); aliran?.getTracks().forEach((t) => t.stop()); try { pengesan?.tutup(); } catch { /* sudah ditutup */ } kotak.remove(); titik.remove(); api.lepas(); };
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('no camera api'), { name: 'TiadaKamera' });
-    aliran = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false });
+    aliran = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: false });
     vid.srcObject = aliran; await vid.play(); nota.textContent = 'Loading hand control'; pengesan = await buatPengesan(); kotak.dataset.enjin = pengesan.enjin;
   } catch (e) { tamat(); throw e; }
-  const papar = (x) => { if (nota.textContent !== x) nota.textContent = x; }; papar('Show your hand to the camera'); kv.width = 320; kv.height = 240; const c = kv.getContext('2d');
+  const papar = (x) => { if (nota.textContent !== x) nota.textContent = x; }; papar('Show your hand to the camera'); // paparan: bingkai yang sama dengan yang dikesan, supaya garisan tepat di atas tangan
+  const c = kv.getContext('2d'), simpan = document.createElement('canvas'), cs = simpan.getContext('2d');
+  const muatSaiz = () => { const a = vid.videoWidth / vid.videoHeight, w = Math.round(Math.min(vid.videoWidth, Math.max(1, kotak.clientWidth) * Math.min(2, devicePixelRatio || 1) * 1.25)), h = Math.round(w / a); if (kv.width !== w || kv.height !== h) { kv.width = simpan.width = w; kv.height = simpan.height = h; kv.style.aspectRatio = `${w} / ${h}`; kotak.classList.toggle('menegak', a < 1); } };
+  const petik = () => { muatSaiz(); cs.setTransform(-1, 0, 0, 1, simpan.width, 0); cs.imageSmoothingQuality = 'high'; cs.drawImage(vid, 0, 0, simpan.width, simpan.height); }; petik(); c.drawImage(simpan, 0, 0); vid.hidden = true;
   let ada = false, tx = 0, ty = 0, px = 0, py = 0, kunci = null, mula = 0, rehat = 0, dua = null, duaHilang = 0, hilang = 0, nampak = 0, pegang = null, kiraG = 0, kiraL = 0, gagal = 0, vMasa = -1, sibuk = false, lepas = 0, lalu = performance.now();
   const baki = { th: 0, ph: 0, z: 0 }, RANGKA = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 13, 17, 0], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
   const tepi = (v) => Math.min(1, Math.max(0, (v - TEPI) / (1 - 2 * TEPI))), henti = () => { kunci = null; gelang.style.strokeDashoffset = 100; }, sorok = () => { ada = false; titik.hidden = true; };
@@ -49,11 +52,14 @@ export async function mulaTangan(api) {
   }
   async function kesan() {
     sibuk = true;
-    try { const R = await pengesan.hantar(vid); gagal = 0; if (hidup) { lukis(R); proses(R.map((t) => ({ x: 1 - TAPAK.reduce((j, i) => j + t[i].x, 0) / 5, y: TAPAK.reduce((j, i) => j + t[i].y, 0) / 5, buka: limaJari(t), genggam: genggam(t) })), performance.now()); } }
+    try { petik(); const R = await pengesan.hantar(vid); gagal = 0; if (hidup) { lukis(R); proses(R.map((t) => ({ x: 1 - TAPAK.reduce((j, i) => j + t[i].x, 0) / 5, y: TAPAK.reduce((j, i) => j + t[i].y, 0) / 5, buka: limaJari(t), genggam: genggam(t) })), performance.now()); } }
     catch (e) { if (hidup && ++gagal === 10) { console.warn(e); papar('Hand control stopped. Turn it off and on again.'); } }
     sibuk = false;
   }
-  function lukis(R) { c.clearRect(0, 0, 320, 240); c.lineWidth = 4; c.lineCap = c.lineJoin = 'round'; for (const t of R) { c.strokeStyle = limaJari(t) || genggam(t) ? '#ffc531' : '#ffffff'; for (const j of RANGKA) { c.beginPath(); j.forEach((i, n) => c[n ? 'lineTo' : 'moveTo']((1 - t[i].x) * 320, t[i].y * 240)); c.stroke(); } } }
+  function lukis(R) {
+    const W = kv.width, H = kv.height; c.drawImage(simpan, 0, 0, W, H); c.lineWidth = Math.max(2, W / 130); c.lineCap = c.lineJoin = 'round';
+    for (const t of R) { c.strokeStyle = limaJari(t) || genggam(t) ? '#ffc531' : '#ffffff'; for (const j of RANGKA) { c.beginPath(); j.forEach((i, n) => c[n ? 'lineTo' : 'moveTo']((1 - t[i].x) * W, t[i].y * H)); c.stroke(); } }
+  }
   function proses(T, kini) {
     if (T.length > 1 && Math.hypot(T[0].x - T[1].x, T[0].y - T[1].y) < 0.12) T = [T[0]]; // satu tangan yang dikesan dua kali
     if (T.length > 1) { // dua tangan: pusing dan zum
