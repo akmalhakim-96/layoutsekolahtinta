@@ -361,8 +361,8 @@ addEventListener('keydown', (e) => {
 });
 
 // ---------- pembuka: video ke sekolah -> "Welcome to Sekolah Tinta" -> bangunan biru menjadi 3D -> pusingan 360
-const PEMBUKA = { video: 'intro.mp4', hd: 'intro-hd.mp4', // hd untuk skrin besar; fail ringan untuk telefon dan internet perlahan
-  sebut: 61.7, // saat narator menyebut "Welcome to Sekolah Tinta"
+const PEMBUKA = { video: 'shah-alam.mp4', hd: null, // null = belum ada; hd untuk skrin besar; fail ringan untuk telefon dan internet perlahan
+  sebut: 11.7, // saat tulisan "Welcome to Sekolah Tinta" keluar
   // kamera pada bingkai terakhir video, dalam koordinat model: bangunan biru 3D bertindih tepat dengan bangunan dalam video
   pos: [-68.6443, 70.8038, 118.3337], arah: [0.6852, -0.3694, -0.6277], atas: [0.2560, 0.9290, -0.2672], fov: 41.207 };
 let rehatLukis = false, pembuka = null; // fungsi "teruskan" bagi langkah semasa
@@ -422,7 +422,7 @@ function maju(dt, t) {
 }
 (async () => {
   try {
-    let filem = null; if (!location.hash.slice(1)) { filem = el('video'); Object.assign(filem, { src: !kecil() && innerWidth * devicePixelRatio >= 1200 && !navigator.connection?.saveData ? PEMBUKA.hd : PEMBUKA.video, preload: 'auto', playsInline: true }); }
+    let filem = null; if (!location.hash.slice(1)) { filem = el('video'); Object.assign(filem, { src: !kecil() && innerWidth * devicePixelRatio >= 1200 && PEMBUKA.hd && !navigator.connection?.saveData ? PEMBUKA.hd : PEMBUKA.video, preload: 'auto', playsInline: true }); }
     const [d, u, a, b, c] = await Promise.all([fetch('data.json').then((r) => r.json()), fetch('rute.json').then((r) => r.json()), gltf('m/sekolah_tinta.glb', 34), gltf('m/sekitar.glb', 22), gltf('m/aras.glb', 40)]);
     D = d; Rute = u; bangunan = a; sekitar = b; semua = c; sediaBangunan(a); sediaSekitar(b); sediaAras(c); sediaHalaman(); scene.add(a, b, c); bar(4);
     for (const x of D.aras) { const e = el('button', '', huruf(x.k)); e.dataset.k = x.k; e.setAttribute('aria-label', x.n); e.title = x.n; e.onclick = () => keAras(x.k); $('rel').append(e); }

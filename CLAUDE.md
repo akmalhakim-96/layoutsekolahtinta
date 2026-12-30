@@ -6,14 +6,14 @@ Repo ini AWAM dan terus menjadi laman https://layout.sekolahtinta.my (GitHub Pag
 
 ## Keputusan Sir
 - Tekan kelas: kamera kekal di LUAR bangunan (POV di dalam memeningkan Sir). Garisan emas melukis dari pagar depan, ke pintu utama, naik TANGGA belakang kiri, sampai ke kelas; kamera hanya mendekat perlahan ikut garisan, tanpa pusingan. Kemudian kad gambar dan maklumat ringkas. Anak panah dan pin merah. Maksimum 6 saat (`HAD` dalam app.js).
-- Pembukaan (untuk pembentangan): logo penuh tanpa kotak putih di atas latar langit, butang Start, `intro-hd.mp4` pada skrin besar atau `intro.mp4` pada telefon dan internet perlahan (KLCC ke sekolah, ada suara), "Welcome to Sekolah Tinta", bangunan biru bertukar menjadi 3D, terus ke pusingan 360. Ada Skip. Pautan terus (`#id-bilik`) melangkau pembukaan.
+- Pembukaan (untuk pembentangan): logo penuh tanpa kotak putih di atas latar langit, butang Start, video pendek Shah Alam 13 saat (`shah-alam.mp4`; Sir tak mahu versi KLCC yang panjang, `intro*.mp4` tidak dipakai), "Welcome to Sekolah Tinta", bangunan biru bertukar menjadi 3D, terus ke pusingan 360. Ada Skip. Pautan terus (`#id-bilik`) melangkau pembukaan.
 - Pusingan di paparan utama dari ATAS: kamera tidak boleh turun hingga menembusi bangunan jiran (had dalam `pandang`).
 - Mod tangan (butang tangan atau kekunci H): satu tangan 5 jari ditahan = pilih; satu tangan digenggam dan digerakkan = pusing; dua tangan = pusing dan zum. Hanya bila dihidupkan; tetikus sentiasa berfungsi. Video kamera tidak meninggalkan peranti.
 - Nama aras: Basement (Parking), G (Office), M (Classrooms), 1 (Hall), 2 (Labs), 3 (Classrooms), 4 (Classrooms). Pelan kelas ikut 2027. Bilik CCTV dan stor sengaja tidak dilabel; masjid di sebelah sekolah tidak dilabel.
 
 ## Fail
 - `app.js`: pentas three.js, keadaan rumah > susun > aras > bilik, `lawat()` = laluan ke bilik, dilihat dari luar. `self.__uji` untuk ujian; `__uji.maju(dt, t)` memajukan animasi tanpa melukis.
-- `mulaPembuka()` dan `PEMBUKA` dalam app.js: kamera bingkai terakhir `intro.mp4` dijajarkan dengan model 3D. Jika video ditukar, kemas kini `pos`, `arah`, `atas`, `fov` dan `sebut`.
+- `mulaPembuka()` dan `PEMBUKA` dalam app.js: kamera bingkai terakhir video pembukaan dijajarkan dengan model 3D. Jika video ditukar, kemas kini `pos`, `arah`, `atas`, `fov` dan `sebut`.
 - `tangan.js`, `tangan/`: MediaPipe Hand Landmarker, dihos sendiri, dimuat hanya bila dihidupkan. Pengesanan berjalan dalam `tangan/pekerja.js` (benang berasingan, supaya 3D tidak tersekat); benang utama hanya sandaran.
 - `data.json`: aras dan bilik (`f` gambar, `v` video, `dk` jiran). `rute.json`: laluan lantai, `naik` (pintu ke tangga) dan `r[id]`.
 - `m/aras.glb` model aras, `m/sekolah_tinta.glb` bangunan, `m/sekitar.glb` persekitaran, `film.mp4` filem pendek.
