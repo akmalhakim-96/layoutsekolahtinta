@@ -67,7 +67,7 @@ function sediaSekitar(g) { // pokok guna mesh berganda: jauh lebih ringan di tel
 function sediaBangunan(g) {
   g.traverse((o) => {
     if (!o.isMesh) return; const m = o.material, n = m.name;
-    o.castShadow = n !== 'st_kaca_jernih'; o.receiveShadow = true; m.clippingPlanes = [potong]; m.clipShadows = true; m.side = THREE.DoubleSide;
+    o.castShadow = n !== 'st_kaca_jernih'; o.receiveShadow = true; m.clippingPlanes = [potong]; m.clipShadows = true; m.side = THREE.DoubleSide; m.fog = false; // kabus malam tidak menelan bangunan semasa diimbas
     if (n === 'st_kaca_jernih') { m.transparent = true; m.depthWrite = false; }
     if (/glass/.test(n)) { m.roughness = 0.06; m.metalness = 0.25; m.envMapIntensity = 2.4; }
     if (m.map) m.map.anisotropy = 8;
@@ -114,7 +114,9 @@ const yAras = (k) => { const i = KOD.indexOf(k); return EX[i]; };
 
 function pandang(s, d) { // sudut kamera bagi setiap keadaan
   const n = nisbah(), h = kecil();
-  if (s === 'rumah') return terbang(h ? new THREE.Vector3(0, 6, 0) : new THREE.Vector3(-12, 11, -5), (h ? 66 : 86) * n, -0.42, 1.3, d ?? 2.2);
+  // rumah: kamera sentiasa tinggi di atas bangunan jiran (tinggi 25), supaya tidak menembusinya bila berpusing
+  kawal.maxPolarAngle = s === 'rumah' ? 1.05 : 1.53; kawal.minDistance = s === 'rumah' ? 55 : 12;
+  if (s === 'rumah') return terbang(h ? new THREE.Vector3(0, 6, 0) : new THREE.Vector3(-12, 11, -5), (h ? 66 : 86) * n, -0.42, 0.98, d ?? 2.2);
   if (s === 'susun') return terbang(new THREE.Vector3(h ? 9 : 11, h ? 28 : 31, 0), (h ? 92 : 132) * n, null, 1.22, d ?? 2.4);
   if (s === 'aras') { const t = sfera.setFromVector3(vt.copy(cam.position).sub(kawal.target)).theta; return terbang(new THREE.Vector3(K === 'G' ? 3 : 0, yAras(K) - (h ? 4 : 0), K === 'G' ? 1 : -4), (K === 'G' || K === 'B' ? 62 : 54) * n, Math.abs(t) < 0.9 ? t * 0.4 : -0.25, 0.72, d ?? 1.8); }
   const b = B, saiz = Math.max(b.w, b.d, 5.5), jauh = jepit(13 + saiz * 1.35, 17, 48) * (h ? 1.35 : 1), t = -0.55;
@@ -245,7 +247,7 @@ function lukisUI() {
   const J = $('jejak'); J.textContent = ''; const btn = (t, f) => { const b = el('button', '', t); b.onclick = f; return b; };
   const lg = el('button'); lg.setAttribute('aria-label', 'Back to the building'); const im = el('img'); im.src = 'logo.png'; im.alt = 'Sekolah Tinta'; lg.append(im); lg.onclick = () => pergi('rumah'); J.append(lg);
   if (S !== 'rumah' && !(kecil() && S === 'bilik')) J.append(btn('All levels', () => pergi('susun')));
-  if (K) { const a = D.aras.find((x) => x.k === K); if (!(kecil() && S === 'bilik')) J.append(el('span', '', '/')); J.append(btn(a.n, () => keAras(K))); }
+  if (K && !(kecil() && S !== 'bilik')) { const a = D.aras.find((x) => x.k === K); if (!kecil()) J.append(el('span', '', '/')); J.append(btn(a.n, () => keAras(K))); }
   if (B && !kecil()) J.append(el('span', '', '/'), btn(B.n, () => 0));
   if (S === 'aras') { const a = D.aras.find((x) => x.k === K); $('tajuk').querySelector('h2').textContent = a.n; $('tajuk').querySelector('p').textContent = a.t; }
   if (S === 'bilik') kadBilik(); buatLabel();
@@ -341,7 +343,7 @@ const tangan = {
     if (e !== elKini) { this.tinggal(); if (e) { elKini = e; e.classList.add('kini-tangan'); } } if (e) return { id: idEl(e), tekan: () => e.click() };
     if (lawatan || document.elementFromPoint(x, y) !== kanvas) return null; const t = sasaran(x, y); if (!t || t === B) return null; return { id: typeof t === 'string' ? t : t.id, tekan: () => pilih(x, y) };
   },
-  pusing(th, ph, z) { if (lawatan || terbangKini || !$('besar').hidden) return; senyap = 0; kawal.autoRotate = false; sfera.setFromVector3(vt.copy(cam.position).sub(kawal.target)); sfera.theta += th; sfera.phi = jepit(sfera.phi + ph, 0.12, kawal.maxPolarAngle); sfera.radius = jepit(sfera.radius * z, 18, 260); cam.position.setFromSpherical(sfera).add(kawal.target); cam.lookAt(kawal.target); },
+  pusing(th, ph, z) { if (lawatan || terbangKini || !$('besar').hidden) return; senyap = 0; kawal.autoRotate = false; sfera.setFromVector3(vt.copy(cam.position).sub(kawal.target)); sfera.theta += th; sfera.phi = jepit(sfera.phi + ph, 0.12, kawal.maxPolarAngle); sfera.radius = jepit(sfera.radius * z, Math.max(18, kawal.minDistance), 260); cam.position.setFromSpherical(sfera).add(kawal.target); cam.lookAt(kawal.target); },
   lepas() { this.tinggal(); tamatTangan = null; $('b-tangan').setAttribute('aria-pressed', 'false'); }
 };
 async function togolTangan() {
@@ -354,19 +356,55 @@ $('b-film').onclick = $('b-video').onclick = () => besar('film.mp4', '', true);
 $('b-penuh').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch { /* tidak disokong */ } };
 if (!document.documentElement.requestFullscreen) $('b-penuh').hidden = true;
 addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return; if (lawatan) { if (['Escape', 'Enter', 'ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); tamatLawat(lawatan); } return; } if (!$('besar').hidden) { if (e.key === 'Escape') tutupBesar(); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return; if (document.body.className === 'mod-pembuka') { if (['Escape', 'Enter', 'ArrowRight', 'PageDown', ' '].includes(e.key) && !e.repeat) { e.preventDefault(); pembuka?.(); } return; } if (lawatan) { if (['Escape', 'Enter', 'ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); tamatLawat(lawatan); } return; } if (!$('besar').hidden) { if (e.key === 'Escape') tutupBesar(); return; }
   const i = K ? KOD.indexOf(K) : -1, n = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[e.key];
   if (n) { e.preventDefault(); if (S === 'rumah') n > 0 && pergi('susun'); else if (S === 'susun') n > 0 ? keAras('G') : pergi('rumah'); else if (S === 'bilik') jiran(n); else { const u = urutan().filter((b) => b.a === K); keBilik(n > 0 ? u[0] : u[u.length - 1]); } }
   else if (e.key === 'ArrowUp' && K) { e.preventDefault(); if (i < 6) keAras(KOD[i + 1]); } else if (e.key === 'ArrowDown' && K) { e.preventDefault(); if (i > 0) keAras(KOD[i - 1]); }
-  else if (e.key === 'Escape' || e.key === 'Backspace') balik(); else if (e.key === 'Enter' && S === 'bilik' && e.target === document.body) lawat(B); else if (e.key === 'f') $('b-penuh').click(); else if (e.key === 'h') togolTangan(); else if (e.key === 'Home') pergi('rumah'); else if (e.key === '/') { e.preventDefault(); teks.focus(); }
+  else if (e.key === 'Escape' || e.key === 'Backspace') balik(); else if (e.key === 'Enter' && S === 'bilik' && e.target === document.body) lawat(B); else if (e.key.toLowerCase() === 'f') $('b-penuh').click(); else if (e.key.toLowerCase() === 'h') togolTangan(); else if (e.key === 'Home') pergi('rumah'); else if (e.key === '/') { e.preventDefault(); teks.focus(); }
 });
+
+// ---------- pembuka: video ke sekolah -> "Welcome to Sekolah Tinta" -> bangunan biru menjadi 3D -> pusingan 360
+const PEMBUKA = { video: 'intro.mp4', sebut: 61.7, // saat narator menyebut "Welcome to Sekolah Tinta"
+  // kamera pada bingkai terakhir video, dalam koordinat model: bangunan biru 3D bertindih tepat dengan bangunan dalam video
+  pos: [-68.6443, 70.8038, 118.3337], arah: [0.6852, -0.3694, -0.6277], atas: [0.2560, 0.9290, -0.2672], fov: 41.207 };
+let rehatLukis = false, pembuka = null; // fungsi "teruskan" bagi langkah semasa
+const potongBiru = new THREE.Plane(new THREE.Vector3(0, 1, 0), 60); // songsang bagi `potong`: biru di atas garis imbas, sebenar di bawah
+const TANAH = /asph|turf|kerb|yellow|grey|sign/, DEPAN = new THREE.Plane(new THREE.Vector3(0, 0, -1), 29); // tanah dan pagar tidak dibirukan, sama seperti dalam video
+function binaBiru() {
+  const g = new THREE.Group(), kulit = new THREE.MeshLambertMaterial({ color: 0x2a7de0, emissive: 0x0a3f9c, emissiveIntensity: 0.75, fog: false, side: THREE.DoubleSide, clippingPlanes: [potongBiru, DEPAN] }), tepi = new THREE.LineBasicMaterial({ color: 0x9fe0ff, fog: false, toneMapped: false, transparent: true, opacity: 0.75, clippingPlanes: [potongBiru, DEPAN] });
+  bangunan.updateMatrixWorld(true); bangunan.traverse((o) => { if (!o.isMesh || TANAH.test(o.material.name)) return; const e = new THREE.EdgesGeometry(o.geometry, 35); for (const x of [new THREE.Mesh(o.geometry, kulit), new THREE.LineSegments(e, tepi)]) { x.matrixAutoUpdate = false; x.matrix.copy(o.matrixWorld); g.add(x); } });
+  g.buang = () => { scene.remove(g); g.children.forEach((x) => x.isLineSegments && x.geometry.dispose()); kulit.dispose(); tepi.dispose(); }; return g;
+}
+const tunggu = (ms) => new Promise((r) => { const t = setTimeout(r, ms); pembuka = () => { clearTimeout(t); r(); }; });
+function mainVideo(v) { // tamat bila habis, dilangkau, gagal, atau tersangkut lebih 12 saat
+  return new Promise((r) => { let akhir = performance.now(), lalu = -1; const jaga = setInterval(() => { if (v.currentTime !== lalu) { lalu = v.currentTime; akhir = performance.now(); } else if (performance.now() - akhir > 12000) habis(); }, 500), habis = () => { clearInterval(jaga); v.pause(); r(); }; pembuka = habis; v.onended = v.onerror = habis; v.play().catch(() => { v.muted = true; v.play().catch(habis); }); });
+}
+const fovVideo = () => { const a = innerWidth / innerHeight, t = Math.tan(PEMBUKA.fov * Math.PI / 360); return a > 1 && a <= 16 / 9 ? PEMBUKA.fov : Math.atan(t * 16 / 9 / a) * 360 / Math.PI; }; // ikut cara video dipotong pada skrin (cover; contain bila menegak)
+async function mulaPembuka(v) {
+  const P = $('pembuka'), M = $('muat'), me = (terbangKini = { batal: false }), langit = LANGIT.malam[1].clone(); LANGIT.malam[1].set(0x0c2450); document.body.className = 'mod-pembuka'; kawal.enabled = false;
+  const p0 = new THREE.Vector3(...PEMBUKA.pos), d0 = new THREE.Vector3(...PEMBUKA.arah), q0 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(p0, d0.clone().add(p0), new THREE.Vector3(...PEMBUKA.atas)));
+  const letak = () => { cam.position.copy(p0); cam.quaternion.copy(q0); cam.fov = fovVideo(); cam.updateProjectionMatrix(); };
+  const biru = binaBiru(); scene.add(biru); tukarSuasana(1); bangunan.visible = false; potong.constant = -5; potongBiru.constant = 5; letak(); renderer.render(scene, cam); // sediakan dahulu supaya peralihan tidak tersekat
+  M.querySelector('div').remove(); M.querySelector('span').remove(); const b = el('button', 'utama', 'Start'); M.append(b); b.focus();
+  let tamat; await new Promise((r) => { const mula = () => { pembuka = null; tamat = mainVideo(v); r(); }; b.onclick = mula; pembuka = mula; }); rehatLukis = true;
+  P.hidden = false; const x = el('button', 'kedua', 'Skip'); x.onclick = () => pembuka?.(); const p = el('p', '', 'Welcome to'); p.append(el('strong', '', 'Sekolah Tinta')); P.append(v, p, x); M.style.opacity = 0; M.style.pointerEvents = 'none'; setTimeout(() => M.remove(), 800);
+  v.ontimeupdate = () => { if (v.currentTime >= PEMBUKA.sebut) p.classList.add('ada'); };
+  await tamat; rehatLukis = false; letak(); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); v.classList.add('pudar'); p.classList.add('ada');
+  // kamera meneruskan gerakan video, kemudian perlahan ke sudut utama
+  const h = kecil(), T = h ? new THREE.Vector3(0, 6, 0) : new THREE.Vector3(-12, 11, -5), skrin = cam.aspect, p1 = new THREE.Vector3().setFromSphericalCoords((h ? 66 : 86) * nisbah(), 0.98, -0.42).add(T), q1 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(p1, T, THREE.Object3D.DEFAULT_UP)), f0 = cam.fov;
+  const kamera = anim(6.4, (t) => { const e = 0.85 * (t * t * t - 2 * t * t + t) + 3 * t * t - 2 * t * t * t, w = lembut(t); cam.position.lerpVectors(p0, p1, e); cam.quaternion.slerpQuaternions(q0, q1, w); cam.fov = f0 + (38 - f0) * w; cam.updateProjectionMatrix(); });
+  await tunggu(1900); pembuka = null; x.remove(); v.remove(); v.removeAttribute('src'); v.load(); bangunan.visible = true; cincin.visible = true; setTimeout(() => p.classList.remove('ada'), 700);
+  const imbas = anim(2.3, (t) => { const y = -5 + 34 * lembut(t); potong.constant = y; potongBiru.constant = -y; cincin.position.y = y; cincin.material.opacity = Math.sin(Math.PI * jepit(t)) ** 0.5; }); anim(1.6, (t) => tukarSuasana(1 - lembut(t)), 1.2);
+  await imbas; cincin.visible = false; potong.constant = 60; biru.buang(); await kamera; tukarSuasana(0); LANGIT.malam[1].copy(langit); kawal.target.copy(T); kawal.enabled = true; if (terbangKini === me) terbangKini = null;
+  P.remove(); document.body.className = 'mod-rumah'; $('mula').classList.remove('sorok'); senyap = 0; pandang('rumah', cam.aspect === skrin ? 0.01 : 0.6);
+}
 
 // ---------- gelung
 let lebar = 0, tinggi = 0, lalu = performance.now();
 function saiz() { const w = innerWidth, h = innerHeight; if (w === lebar && h === tinggi) return; const dulu = lebar; lebar = w; tinggi = h; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); L.forEach((o) => (o.w = o.h = 0)); if (dulu && D && !terbangKini && !lawatan) pandang(S, 0.6); }
 function gelung(t) {
-  const dt = Math.min(lawatan ? 0.12 : 0.05, (t - lalu) / 1000); lalu = t; saiz(); maju(dt, t);
-  kubah.position.copy(cam.position); renderer.render(scene, cam); lukisLabel();
+  const dt = Math.min(lawatan || document.body.className === 'mod-pembuka' ? 0.12 : 0.05, (t - lalu) / 1000); lalu = t; saiz(); maju(dt, t);
+  if (rehatLukis) return; kubah.position.copy(cam.position); renderer.render(scene, cam); lukisLabel();
 }
 function maju(dt, t) {
   dtKini = dt;
@@ -377,15 +415,16 @@ function maju(dt, t) {
 }
 (async () => {
   try {
+    let filem = null; if (!location.hash.slice(1)) { filem = el('video'); Object.assign(filem, { src: PEMBUKA.video, preload: 'auto', playsInline: true }); }
     const [d, u, a, b, c] = await Promise.all([fetch('data.json').then((r) => r.json()), fetch('rute.json').then((r) => r.json()), gltf('m/sekolah_tinta.glb', 34), gltf('m/sekitar.glb', 22), gltf('m/aras.glb', 40)]);
     D = d; Rute = u; bangunan = a; sekitar = b; semua = c; sediaBangunan(a); sediaSekitar(b); sediaAras(c); scene.add(a, b, c); bar(4);
     for (const x of D.aras) { const e = el('button', '', huruf(x.k)); e.dataset.k = x.k; e.setAttribute('aria-label', x.n); e.title = x.n; e.onclick = () => keAras(x.k); $('rel').append(e); }
     buang.forEach(([o, s, x]) => (o.position.x = x + s * 1.7)); tukarSuasana(0); saiz(); document.body.className = 'mod-rumah'; lukisUI(); $('mula').classList.add('sorok');
     kawal.target.set(10, 60, 0); cam.position.set(-150, 175, 330); cam.lookAt(kawal.target); renderer.compile(scene, cam);
     for (const k of KOD) aras[k].visible = true; renderer.render(scene, cam); for (const k of KOD) aras[k].visible = false;
-    renderer.setAnimationLoop(gelung); $('muat').style.opacity = 0; setTimeout(() => $('muat').remove(), 800);
-    const h = location.hash.slice(1); await pandang('rumah', 3.4); $('mula').classList.toggle('sorok', S !== 'rumah'); senyap = 0;
+    renderer.setAnimationLoop(gelung); const h = location.hash.slice(1); self.__uji = { tangan, togolTangan, maju, lawat, pergi, keBilik, keAras, keadaan: () => [S, K, B?.id, !!terbangKini, gerak.size], D };
+    if (!h) await mulaPembuka(filem); else { $('muat').style.opacity = 0; setTimeout(() => $('muat').remove(), 800); await pandang('rumah', 3.4); $('mula').classList.toggle('sorok', S !== 'rumah'); senyap = 0; }
     const r = D.bilik.find((x) => x.id === h), l = D.aras.find((x) => 'level-' + huruf(x.k).toLowerCase() === h); if (r) keBilik(r); else if (l) keAras(l.k); else if (h === 'levels') pergi('susun');
-    self.__siap = 1; self.__uji = { tangan, togolTangan, maju, lawat, pergi, keBilik, keAras, keadaan: () => [S, K, B?.id, !!terbangKini, gerak.size], D };
+    self.__siap = 1;
   } catch (e) { console.error(e); $('muat').querySelector('span').textContent = 'This device could not open the 3D view. Please try another browser.'; }
 })();
