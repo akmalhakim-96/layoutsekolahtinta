@@ -6,7 +6,7 @@ Repo ini AWAM dan terus menjadi laman https://layout.sekolahtinta.my (GitHub Pag
 
 ## Keputusan Sir
 - Tekan kelas: pandangan POV (tiada model drone kelihatan) dari Main Entrance, ikut TANGGA belakang kiri, sampai ke kelas, kemudian kad gambar dan maklumat ringkas. Gaya peta mencari kedai di mall: laluan emas, anak panah, pin merah. Maksimum 6 saat (`HAD` dalam app.js).
-- Pembukaan (untuk pembentangan): logo penuh tanpa kotak putih di atas latar langit, butang Start, `intro.mp4` (KLCC ke sekolah, ada suara), "Welcome to Sekolah Tinta", bangunan biru bertukar menjadi 3D, terus ke pusingan 360. Ada Skip. Pautan terus (`#id-bilik`) melangkau pembukaan.
+- Pembukaan (untuk pembentangan): logo penuh tanpa kotak putih di atas latar langit, butang Start, `intro-hd.mp4` pada skrin besar atau `intro.mp4` pada telefon dan internet perlahan (KLCC ke sekolah, ada suara), "Welcome to Sekolah Tinta", bangunan biru bertukar menjadi 3D, terus ke pusingan 360. Ada Skip. Pautan terus (`#id-bilik`) melangkau pembukaan.
 - Pusingan di paparan utama dari ATAS: kamera tidak boleh turun hingga menembusi bangunan jiran (had dalam `pandang`).
 - Mod tangan (butang tangan atau kekunci H): satu tangan 5 jari ditahan = pilih; satu tangan digenggam dan digerakkan = pusing; dua tangan = pusing dan zum. Hanya bila dihidupkan; tetikus sentiasa berfungsi. Video kamera tidak meninggalkan peranti.
 - Nama aras: Basement (Parking), G (Office), M (Classrooms), 1 (Hall), 2 (Labs), 3 (Classrooms), 4 (Classrooms). Pelan kelas ikut 2027. Bilik CCTV dan stor sengaja tidak dilabel; masjid di sebelah sekolah tidak dilabel.

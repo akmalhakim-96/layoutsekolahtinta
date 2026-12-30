@@ -370,7 +370,8 @@ addEventListener('keydown', (e) => {
 });
 
 // ---------- pembuka: video ke sekolah -> "Welcome to Sekolah Tinta" -> bangunan biru menjadi 3D -> pusingan 360
-const PEMBUKA = { video: 'intro.mp4', sebut: 61.7, // saat narator menyebut "Welcome to Sekolah Tinta"
+const PEMBUKA = { video: 'intro.mp4', hd: 'intro-hd.mp4', // hd untuk skrin besar; fail ringan untuk telefon dan internet perlahan
+  sebut: 61.7, // saat narator menyebut "Welcome to Sekolah Tinta"
   // kamera pada bingkai terakhir video, dalam koordinat model: bangunan biru 3D bertindih tepat dengan bangunan dalam video
   pos: [-68.6443, 70.8038, 118.3337], arah: [0.6852, -0.3694, -0.6277], atas: [0.2560, 0.9290, -0.2672], fov: 41.207 };
 let rehatLukis = false, pembuka = null; // fungsi "teruskan" bagi langkah semasa
@@ -382,8 +383,11 @@ function binaBiru() {
   g.buang = () => { scene.remove(g); g.children.forEach((x) => x.isLineSegments && x.geometry.dispose()); kulit.dispose(); tepi.dispose(); }; return g;
 }
 const tunggu = (ms) => new Promise((r) => { const t = setTimeout(r, ms); pembuka = () => { clearTimeout(t); r(); }; });
+const ringankan = (v) => { if (!v.src.endsWith(PEMBUKA.hd)) return; const t = v.currentTime, main = !v.paused; v.src = PEMBUKA.video; if (t) v.addEventListener('loadedmetadata', () => { v.currentTime = t; }, { once: true }); if (main) v.play().catch(() => 0); };
+const sediaVideo = (v) => new Promise((r) => { // tunggu video HD cukup dimuat; lebih 12 saat: guna fail ringan
+  if (v.readyState >= 4 || !v.src.endsWith(PEMBUKA.hd)) return r(); const t = setTimeout(() => { ringankan(v); r(); }, 12000), ok = () => { clearTimeout(t); r(); }; v.addEventListener('canplaythrough', ok, { once: true }); v.addEventListener('error', () => { ringankan(v); ok(); }, { once: true }); v.load(); });
 function mainVideo(v) { // tamat bila habis, dilangkau, gagal, atau tersangkut lebih 12 saat
-  return new Promise((r) => { let akhir = performance.now(), lalu = -1; const jaga = setInterval(() => { if (v.currentTime !== lalu) { lalu = v.currentTime; akhir = performance.now(); } else if (performance.now() - akhir > 12000) habis(); }, 500), habis = () => { clearInterval(jaga); v.pause(); r(); }; pembuka = habis; v.onended = v.onerror = habis; v.play().catch(() => { v.muted = true; v.play().catch(habis); }); });
+  return new Promise((r) => { let akhir = performance.now(), lalu = -1; const jaga = setInterval(() => { if (v.currentTime !== lalu) { lalu = v.currentTime; akhir = performance.now(); } else if (performance.now() - akhir > 12000) habis(); else if (performance.now() - akhir > 2500) ringankan(v); }, 500), habis = () => { clearInterval(jaga); v.pause(); r(); }; pembuka = habis; v.onended = habis; v.onerror = () => (v.src.endsWith(PEMBUKA.hd) ? ringankan(v) : habis()); v.play().catch(() => { v.muted = true; v.play().catch(habis); }); });
 }
 const fovVideo = () => { const a = innerWidth / innerHeight, t = Math.tan(PEMBUKA.fov * Math.PI / 360); return a > 1 && a <= 16 / 9 ? PEMBUKA.fov : Math.atan(t * 16 / 9 / a) * 360 / Math.PI; }; // ikut cara video dipotong pada skrin (cover; contain bila menegak)
 async function mulaPembuka(v) {
@@ -391,7 +395,7 @@ async function mulaPembuka(v) {
   const p0 = new THREE.Vector3(...PEMBUKA.pos), d0 = new THREE.Vector3(...PEMBUKA.arah), q0 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(p0, d0.clone().add(p0), new THREE.Vector3(...PEMBUKA.atas)));
   const letak = () => { cam.position.copy(p0); cam.quaternion.copy(q0); cam.fov = fovVideo(); cam.updateProjectionMatrix(); };
   const biru = binaBiru(); scene.add(biru); tukarSuasana(1); bangunan.visible = false; potong.constant = -5; potongBiru.constant = 5; letak(); renderer.render(scene, cam); // sediakan dahulu supaya peralihan tidak tersekat
-  M.querySelector('div').remove(); M.querySelector('span').remove(); const b = el('button', 'utama', 'Start'); M.append(b); b.focus();
+  M.querySelector('span').textContent = 'Preparing the film'; await sediaVideo(v); M.querySelector('div').remove(); M.querySelector('span').remove(); const b = el('button', 'utama', 'Start'); M.append(b); b.focus();
   let tamat; await new Promise((r) => { const mula = () => { pembuka = null; tamat = mainVideo(v); r(); }; b.onclick = mula; pembuka = mula; }); rehatLukis = true;
   P.hidden = false; const x = el('button', 'kedua', 'Skip'); x.onclick = () => pembuka?.(); const p = el('p', '', 'Welcome to'); p.append(el('strong', '', 'Sekolah Tinta')); P.append(v, p, x); M.style.opacity = 0; M.style.pointerEvents = 'none'; setTimeout(() => M.remove(), 800);
   v.ontimeupdate = () => { if (v.currentTime >= PEMBUKA.sebut) p.classList.add('ada'); };
@@ -427,7 +431,7 @@ function maju(dt, t) {
 }
 (async () => {
   try {
-    let filem = null; if (!location.hash.slice(1)) { filem = el('video'); Object.assign(filem, { src: PEMBUKA.video, preload: 'auto', playsInline: true }); }
+    let filem = null; if (!location.hash.slice(1)) { filem = el('video'); Object.assign(filem, { src: !kecil() && innerWidth * devicePixelRatio >= 1200 && !navigator.connection?.saveData ? PEMBUKA.hd : PEMBUKA.video, preload: 'auto', playsInline: true }); }
     const [d, u, a, b, c] = await Promise.all([fetch('data.json').then((r) => r.json()), fetch('rute.json').then((r) => r.json()), gltf('m/sekolah_tinta.glb', 34), gltf('m/sekitar.glb', 22), gltf('m/aras.glb', 40)]);
     D = d; Rute = u; bangunan = a; sekitar = b; semua = c; sediaBangunan(a); sediaSekitar(b); sediaAras(c); scene.add(a, b, c); bar(4);
     for (const x of D.aras) { const e = el('button', '', huruf(x.k)); e.dataset.k = x.k; e.setAttribute('aria-label', x.n); e.title = x.n; e.onclick = () => keAras(x.k); $('rel').append(e); }
