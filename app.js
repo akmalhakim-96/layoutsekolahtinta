@@ -80,18 +80,19 @@ function sediaAras(g) {
   g.traverse((o) => { if (o.isMesh) { const n = o.material.name; o.castShadow = !/ar_(plat|sisi|l_|emas|g_|garisan)/.test(n); o.receiveShadow = true; o.material.fog = false; o.material.side = THREE.DoubleSide; if (/ar_(g_|emas)/.test(n)) o.material.emissiveIntensity = 1.1; } });
 }
 
-// papan putih di depan setiap kelas dan makmal, di sebelah meja guru, dengan nama ditulis padanya
+// papan nama di depan setiap bilik (kelas: papan putih di sebelah meja guru). Lif, tangga, tandas, pintu dan parkir tiada papan
 const papanKelas = []; let papanJelas = true; // papan disorok di paparan aras jika terlalu kecil untuk dibaca; label mengambil alih
-const adaPapan = (b) => b.j === 'kelas' || b.j === 'makmal';
+const adaPapan = (b) => !/lif_tangga|tandas|pintu|parkir/.test(b.j), papanTulis = (b) => b.j === 'kelas' || b.j === 'makmal';
 async function pasangPapan() {
   await Promise.race([document.fonts?.load('800 100px Poppins').catch(() => 0), new Promise((r) => setTimeout(r, 2500))]);
   const rangkaP = new THREE.MeshStandardMaterial({ color: 0x8b98a6, roughness: 0.4, metalness: 0.4, fog: false }), kotakP = new THREE.BoxGeometry(1, 1, 1), pen = [0x1d3fbb, 0xe5323c, 0x18a058].map((c) => new THREE.MeshBasicMaterial({ color: c, fog: false }));
   for (const b of D.bilik.filter(adaPapan)) {
-    const w = Math.min(4.4, b.w * 0.6), t = w * 0.4, k = document.createElement('canvas'); k.width = 768; k.height = 307; const g = k.getContext('2d'); g.fillStyle = '#fdfefe'; g.fillRect(0, 0, 768, 307); g.textAlign = 'center'; g.textBaseline = 'middle';
-    let f = 150; do { f -= 4; g.font = `800 ${f}px Poppins, sans-serif`; } while (g.measureText(b.n).width > 690); g.fillStyle = '#1d3fbb'; g.fillText(b.n, 384, 136); const l = g.measureText(b.n).width / 2; g.strokeStyle = '#ffc531'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(384 - l * 0.8, 236); g.quadraticCurveTo(384, 224, 384 + l * 0.8, 234); g.stroke();
+    const w = Math.min(5.4, Math.max(b.w * 0.72, Math.min(b.w * 0.94, 3))), kata = b.n.split(' '), dua = w < 3.6 && kata.length > 1 && b.n.length > 8, t = w * (dua ? 0.56 : 0.4), baris = dua ? [kata.slice(0, -1).join(' '), kata[kata.length - 1]] : [b.n];
+    const k = document.createElement('canvas'), H = Math.round(768 * t / w); k.width = 768; k.height = H; const g = k.getContext('2d'); g.fillStyle = '#fdfefe'; g.fillRect(0, 0, 768, H); g.textAlign = 'center'; g.textBaseline = 'middle';
+    let f = 154; do { f -= 4; g.font = `800 ${f}px Poppins, sans-serif`; } while (Math.max(...baris.map((q) => g.measureText(q).width)) > 690); g.fillStyle = '#1d3fbb'; baris.forEach((q, i) => g.fillText(q, 384, H * 0.44 + (i - (baris.length - 1) / 2) * f * 1.02)); const l = Math.max(...baris.map((q) => g.measureText(q).width)) / 2, yG = H - (dua ? 42 : 70); g.strokeStyle = '#ffc531'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(384 - l * 0.8, yG); g.quadraticCurveTo(384, yG - 12, 384 + l * 0.8, yG - 2); g.stroke();
     const x = new THREE.CanvasTexture(k); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; const P = new THREE.Group(), kotakM = (m, sx, sy, sz, px, py, pz) => { const q = new THREE.Mesh(kotakP, m); q.scale.set(sx, sy, sz); q.position.set(px, py, pz); q.castShadow = true; P.add(q); };
-    kotakM(rangkaP, w + 0.16, t + 0.16, 0.08, 0, 0, 0); const muka = new THREE.Mesh(new THREE.PlaneGeometry(w, t), new THREE.MeshBasicMaterial({ map: x, fog: false, toneMapped: false })); muka.position.z = 0.05; P.add(muka); kotakM(rangkaP, w * 0.7, 0.05, 0.16, 0, -t / 2 - 0.1, 0.1); pen.forEach((m, i) => kotakM(m, 0.24, 0.06, 0.06, (i - 1) * 0.36, -t / 2 - 0.05, 0.12));
-    P.rotation.x = -0.3; P.position.set(b.x, b.y + 0.95 + t / 2, b.z - b.d / 2 + 0.5); aras[b.a].add(P); papanKelas.push(P); // condong sedikit supaya boleh dibaca dari atas
+    kotakM(rangkaP, w + 0.16, t + 0.16, 0.08, 0, 0, 0); const muka = new THREE.Mesh(new THREE.PlaneGeometry(w, t), new THREE.MeshBasicMaterial({ map: x, fog: false, toneMapped: false })); muka.position.z = 0.05; P.add(muka); if (papanTulis(b)) kotakM(rangkaP, w * 0.7, 0.05, 0.16, 0, -t / 2 - 0.1, 0.1); if (papanTulis(b)) pen.forEach((m, i) => kotakM(m, 0.24, 0.06, 0.06, (i - 1) * 0.36, -t / 2 - 0.05, 0.12));
+    P.rotation.x = -0.3; P.position.set(b.x, b.y + 0.95 + t / 2, /garden/.test(b.id) ? b.z + b.d / 2 - 0.4 : b.z - b.d / 2 + 0.5); aras[b.a].add(P); papanKelas.push(P); // condong sedikit supaya boleh dibaca dari atas
   }
 }
 
@@ -144,7 +145,7 @@ function tataAras(k, th, ph) { // satu aras memenuhi ruang antara bar atas, taju
   const { min: a, max: b } = kotakAras[k], y = yAras(k), T = new THREE.Vector3((a.x + b.x) / 2, y, (a.z + b.z) / 2); kamT.aspect = W / H; kamT.updateProjectionMatrix(); let r = 80, x0, x1, y0, y1;
   for (let i = 0; i < 12; i++) { kamT.position.setFromSphericalCoords(r, ph, th).add(T); kamT.lookAt(T); kamT.updateMatrixWorld(true); x0 = y0 = 1e9; x1 = y1 = -1e9; for (const x of [a.x, b.x]) for (const z of [a.z, b.z]) { v.set(x, y + 1, z).project(kamT); const X = (v.x + 1) / 2 * W, Y = (1 - v.y) / 2 * H; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); } r = jepit(r * Math.max((x1 - x0) / (kanan - kiri), (y1 - y0) / (bawah - atas)), 30, 300); }
   const s = H / (2 * r * Math.tan(19 * Math.PI / 180)), saiz = jepit(s * 1.28, 10.5, 18); // piksel bagi satu meter: nama ikut saiz bilik, bukan menutupnya
-  papanJelas = s >= 23; papanKelas.forEach((p) => (p.visible = papanJelas));
+  papanJelas = s >= 15; papanKelas.forEach((p) => (p.visible = papanJelas));
   if (S === 'aras') for (const o of L) if (o.jenis === 'nama') { o.papan = papanJelas && adaPapan(o.b); const f = o.utama ? saiz : Math.max(9, saiz * 0.84), kata = Math.max(...o.b.n.split(' ').map((q) => q.length)); o.e.classList.add('muat'); o.e.classList.toggle('peta', s < 14); o.e.style.fontSize = f + 'px'; o.e.style.maxWidth = Math.max(o.b.w * s - 4, (kata * 0.66 + 1) * f) + 'px'; o.w = o.h = 0; }
   return { T, r, gx: (kiri + kanan - x0 - x1) / 2, gy: (atas + bawah - y0 - y1) / 2 };
 }
@@ -387,9 +388,9 @@ const tunggu = (ms) => new Promise((r) => { const t = setTimeout(r, ms); pembuka
 async function mulaPembuka() {
   const P = $('pembuka'), M = $('muat'), langit = LANGIT.malam[1].clone(); LANGIT.malam[1].set(0x0c2450); document.body.className = 'mod-pembuka';
   const biru = binaBiru(); scene.add(biru); tukarSuasana(1); bangunan.visible = false; potong.constant = -5; potongBiru.constant = 5;
-  kawal.target.set(kecil() ? 0 : -6, 9, -3); cam.position.setFromSphericalCoords((kecil() ? 90 : 120) * nisbah(), 1.05, -0.85).add(kawal.target); cam.lookAt(kawal.target); renderer.render(scene, cam); // sediakan dahulu supaya peralihan tidak tersekat
+  kawal.target.set(0, kecil() ? 9 : 19, -3); cam.position.setFromSphericalCoords((kecil() ? 105 : 165) * nisbah(), 1.05, -0.8).add(kawal.target); cam.lookAt(kawal.target); renderer.render(scene, cam); // sediakan dahulu supaya peralihan tidak tersekat
   P.hidden = false; const p = el('p', '', 'Welcome to'); p.append(el('strong', '', 'Sekolah Tinta')); P.append(p); P.onclick = () => pembuka?.(); M.style.opacity = 0; M.style.pointerEvents = 'none'; setTimeout(() => M.remove(), 800);
-  const kamera = pandang('rumah', 4.4); requestAnimationFrame(() => p.classList.add('ada')); await tunggu(1700); pembuka = null; bangunan.visible = true; cincin.visible = true; setTimeout(() => p.classList.remove('ada'), 600);
+  requestAnimationFrame(() => p.classList.add('ada')); await tunggu(1600); pembuka = null; const kamera = pandang('rumah', 3.6); bangunan.visible = true; cincin.visible = true; p.classList.remove('ada');
   const imbas = anim(1.9, (t) => { const y = -5 + 34 * lembut(t); potong.constant = y; potongBiru.constant = -y; cincin.position.y = y; cincin.material.opacity = Math.sin(Math.PI * jepit(t)) ** 0.5; }); anim(1.4, (t) => tukarSuasana(1 - lembut(t)), 0.9);
   await imbas; cincin.visible = false; potong.constant = 60; biru.buang(); await kamera; tukarSuasana(0); LANGIT.malam[1].copy(langit); P.remove(); document.body.className = 'mod-rumah'; $('mula').classList.remove('sorok'); senyap = 0;
 }
