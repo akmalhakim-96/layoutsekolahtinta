@@ -81,8 +81,17 @@ function sediaAras(g) {
 }
 
 // papan nama di depan setiap bilik (kelas: papan putih di sebelah meja guru). Lif, tangga, tandas, pintu dan parkir tiada papan
-const papanKelas = []; let papanJelas = true; // papan disorok di paparan aras jika terlalu kecil untuk dibaca; label mengambil alih
+const papanKelas = [], papanTelefon = []; // papan biasa, dan papan lebar bertulisan penuh untuk paparan aras pada skrin kecil
+const pilihPapan = (telefon, ph) => { papanKelas.forEach((p) => (p.visible = !telefon)); papanTelefon.forEach((p) => { p.visible = telefon; if (telefon) p.rotation.x = ph - Math.PI / 2 + 0.2; }); };
 const adaPapan = (b) => !/lif_tangga|tandas|pintu|parkir|gelanggang/.test(b.j), papanTulis = (b) => b.j === 'kelas' || b.j === 'makmal';
+function papanKecil(b, rangkaP, kotakP) { // memenuhi lebar bilik dan menghadap kamera (sudut ditetapkan dalam pilihPapan)
+  const dewan = b.id === 'l1-hall', w = dewan ? 8 : Math.min(7.4, Math.max(b.w * 0.9, 4.6)), kata = b.n.split(' '), dua = kata.length > 1 && (dewan || (w < 4.8 && b.n.length > 8)), baris = dua ? [kata.slice(0, -1).join(' '), kata[kata.length - 1]] : [b.n], k = document.createElement('canvas'), g = k.getContext('2d');
+  g.font = '800 100px Poppins, sans-serif'; const lebar = Math.max(...baris.map((q) => g.measureText(q).width)) / 100, f = Math.min(1.3, (w - 0.45) / lebar), t = Math.max(1.75, f * (dua ? 2.5 : 1.75)), P = 640 / w; k.width = 640; k.height = Math.round(t * P); // f dan t dalam meter
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 640, k.height); g.font = `800 ${f * P}px Poppins, sans-serif`; g.fillStyle = '#1d3fbb'; g.textAlign = 'center'; g.textBaseline = 'middle'; baris.forEach((q, i) => g.fillText(q, 320, k.height * 0.43 + (i - (baris.length - 1) / 2) * f * P * 0.98)); { const l = lebar * f * P * 0.42, y = k.height * 0.88; g.strokeStyle = '#ffc531'; g.lineWidth = 0.14 * P; g.lineCap = 'round'; g.beginPath(); g.moveTo(320 - l, y + 3); g.quadraticCurveTo(320, y - 5, 320 + l, y); g.stroke(); }
+  const x = new THREE.CanvasTexture(k); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; const G = new THREE.Group(), muka = new THREE.Mesh(new THREE.PlaneGeometry(w, t), new THREE.MeshBasicMaterial({ map: x, fog: false, toneMapped: false })), bingkai = new THREE.Mesh(kotakP, rangkaP); bingkai.scale.set(w + 0.26, t + 0.26, 0.1); bingkai.castShadow = true; muka.position.z = 0.06; G.add(bingkai, muka); G.visible = false;
+  G.position.set(dewan ? -8.3 : b.x, b.y + 2.2, dewan ? 14.3 : /garden/.test(b.id) ? b.z + b.d / 2 + 1 : b.z - b.d / 2 - t / 2 + 0.75); // di atas dinding belakang: meja guru tetap nampak
+  aras[b.a].add(G); papanTelefon.push(G);
+}
 async function pasangPapan() {
   await Promise.race([document.fonts?.load('800 100px Poppins').catch(() => 0), new Promise((r) => setTimeout(r, 2500))]);
   const rangkaP = new THREE.MeshStandardMaterial({ color: 0x8b98a6, roughness: 0.4, metalness: 0.4, fog: false }), kotakP = new THREE.BoxGeometry(1, 1, 1), pen = [0x1d3fbb, 0xe5323c, 0x18a058].map((c) => new THREE.MeshBasicMaterial({ color: c, fog: false }));
@@ -92,7 +101,7 @@ async function pasangPapan() {
     let f = 154; do { f -= 4; g.font = `800 ${f}px Poppins, sans-serif`; } while (Math.max(...baris.map((q) => g.measureText(q).width)) > 690); g.fillStyle = '#1d3fbb'; baris.forEach((q, i) => g.fillText(q, 384, H * 0.44 + (i - (baris.length - 1) / 2) * f * 1.02)); const l = Math.max(...baris.map((q) => g.measureText(q).width)) / 2, yG = H - (dua ? 42 : 70); g.strokeStyle = '#ffc531'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(384 - l * 0.8, yG); g.quadraticCurveTo(384, yG - 12, 384 + l * 0.8, yG - 2); g.stroke();
     const x = new THREE.CanvasTexture(k); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; const P = new THREE.Group(), kotakM = (m, sx, sy, sz, px, py, pz) => { const q = new THREE.Mesh(kotakP, m); q.scale.set(sx, sy, sz); q.position.set(px, py, pz); q.castShadow = true; P.add(q); };
     kotakM(rangkaP, w + 0.16, t + 0.16, 0.08, 0, 0, 0); const muka = new THREE.Mesh(new THREE.PlaneGeometry(w, t), new THREE.MeshBasicMaterial({ map: x, fog: false, toneMapped: false })); muka.position.z = 0.05; P.add(muka); if (papanTulis(b)) kotakM(rangkaP, w * 0.7, 0.05, 0.16, 0, -t / 2 - 0.1, 0.1); if (papanTulis(b)) pen.forEach((m, i) => kotakM(m, 0.24, 0.06, 0.06, (i - 1) * 0.36, -t / 2 - 0.05, 0.12));
-    P.rotation.x = -0.3; P.position.set(b.id === 'l1-hall' ? 7.5 : b.x, b.y + 0.95 + t / 2, b.id === 'l1-hall' ? -18.2 : /garden/.test(b.id) ? b.z + b.d / 2 - 0.4 : b.z - b.d / 2 + 0.5); aras[b.a].add(P); papanKelas.push(P); // condong sedikit supaya boleh dibaca dari atas
+    P.rotation.x = -0.3; P.position.set(b.id === 'l1-hall' ? 7.5 : b.x, b.y + 0.95 + t / 2, b.id === 'l1-hall' ? -18.2 : /garden/.test(b.id) ? b.z + b.d / 2 - 0.4 : b.z - b.d / 2 + 0.5); aras[b.a].add(P); papanKelas.push(P); papanKecil(b, rangkaP, kotakP); // condong sedikit supaya boleh dibaca dari atas
   }
 }
 
@@ -173,8 +182,8 @@ function tataAras(k, th, ph) { // satu aras memenuhi ruang antara bar atas, taju
   const { min: a, max: b } = kotakAras[k], y = yAras(k), T = new THREE.Vector3((a.x + b.x) / 2, y, (a.z + b.z) / 2); kamT.aspect = W / H; kamT.updateProjectionMatrix(); let r = 80, x0, x1, y0, y1;
   for (let i = 0; i < 12; i++) { kamT.position.setFromSphericalCoords(r, ph, th).add(T); kamT.lookAt(T); kamT.updateMatrixWorld(true); x0 = y0 = 1e9; x1 = y1 = -1e9; for (const x of [a.x, b.x]) for (const z of [a.z, b.z]) { v.set(x, y + 1, z).project(kamT); const X = (v.x + 1) / 2 * W, Y = (1 - v.y) / 2 * H; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); } r = jepit(r * Math.max((x1 - x0) / (kanan - kiri), (y1 - y0) / (bawah - atas)), 30, 300); }
   const s = H / (2 * r * Math.tan(19 * Math.PI / 180)), saiz = jepit(s * 1.28, 10.5, 18); // piksel bagi satu meter: nama ikut saiz bilik, bukan menutupnya
-  papanJelas = s >= 15; papanKelas.forEach((p) => (p.visible = papanJelas));
-  if (S === 'aras') for (const o of L) if (o.jenis === 'nama') { o.papan = papanJelas && adaPapan(o.b); const f = o.utama ? saiz : Math.max(9, saiz * 0.84), kata = Math.max(...o.b.n.split(' ').map((q) => q.length)); o.e.classList.add('muat'); o.e.classList.toggle('peta', s < 14); o.e.style.fontSize = f + 'px'; o.e.style.maxWidth = Math.max(o.b.w * s - 4, (kata * 0.66 + 1) * f) + 'px'; o.w = o.h = 0; }
+  pilihPapan(s < 15, ph);
+  if (S === 'aras') for (const o of L) if (o.jenis === 'nama') { o.papan = adaPapan(o.b); const f = o.utama ? saiz : Math.max(9, saiz * 0.84), kata = Math.max(...o.b.n.split(' ').map((q) => q.length)); o.e.classList.add('muat'); o.e.classList.toggle('peta', s < 14); o.e.style.fontSize = f + 'px'; o.e.style.maxWidth = Math.max(o.b.w * s - 4, (kata * 0.66 + 1) * f) + 'px'; o.w = o.h = 0; }
   return { T, r, gx: (kiri + kanan - x0 - x1) / 2, gy: (atas + bawah - y0 - y1) / 2 };
 }
 function pandang(s, d) { // sudut kamera bagi setiap keadaan
@@ -183,8 +192,8 @@ function pandang(s, d) { // sudut kamera bagi setiap keadaan
   kawal.maxPolarAngle = s === 'rumah' ? 1.05 : 1.53; kawal.minDistance = s === 'rumah' ? 55 : 12;
   if (s === 'rumah') return terbang(h ? new THREE.Vector3(0, 6, 0) : new THREE.Vector3(-12, 11, -5), (h ? 66 : 86) * n, -0.42, 0.98, d ?? 2.2);
   if (s === 'susun') { const t = tataSusun(); geserKe.set(t.gx, t.gy); kawal.minDistance = t.r * 0.98; kawal.maxDistance = Math.max(320, t.r * 1.6); return terbang(PAKSI, t.r, null, 1.22, d ?? 2.4); }
-  papanKelas.forEach((p) => (p.visible = true)); geserKe.set(0, 0); kawal.maxDistance = 320;
-  if (s === 'aras') { const t = sfera.setFromVector3(vt.copy(cam.position).sub(kawal.target)).theta, tegak = innerWidth < innerHeight, th = tegak ? -0.1 : Math.abs(t) < 0.9 ? t * 0.4 : -0.25, ph = tegak ? 0.42 : 0.66, q = tataAras(K, th, ph); geserKe.set(q.gx, q.gy); return terbang(q.T, q.r, th, ph, d ?? 1.8); }
+  pilihPapan(false); geserKe.set(0, 0); kawal.maxDistance = 320;
+  if (s === 'aras') { const t = sfera.setFromVector3(vt.copy(cam.position).sub(kawal.target)).theta, tegak = innerWidth < innerHeight, th = tegak ? -0.1 : Math.abs(t) < 0.9 ? t * 0.4 : -0.25, ph = tegak ? 0.52 : 0.66, q = tataAras(K, th, ph); geserKe.set(q.gx, q.gy); return terbang(q.T, q.r, th, ph, d ?? 1.8); }
   const b = B, saiz = Math.max(b.w, b.d, 5.5), jauh = jepit(13 + saiz * 1.35, 17, 48) * (h ? 1.35 : 1), t = -0.55;
   const kanan = new THREE.Vector3(Math.cos(t), 0, -Math.sin(t)); // alih supaya bilik tidak terlindung oleh kad maklumat
   const p = new THREE.Vector3(b.x, yAras(b.a) + 0.8, b.z); if (h) p.y -= jauh * 0.17; else p.addScaledVector(kanan, jauh * 0.19);
@@ -272,7 +281,7 @@ function susunLaluan(b, n, yG) { // hanya Ground Floor dan aras yang dituju keka
 async function lawat(b) {
   if (lawatan || !Rute.r[b.id]) return keBilik(b); const me = (lawatan = { b, batal: false });
   if (S === 'rumah') { lawatan = null; await pergi('susun'); await new Promise((r) => setTimeout(r, 450)); if (S !== 'susun' || lawatan) return; lawatan = me; }
-  sorokLaluan(); papanKelas.forEach((p) => (p.visible = true)); kawal.autoRotate = false; sorot(null); petua(''); tutupHasil(); const n = KOD.indexOf(b.a) - 1, a = D.aras.find((x) => x.k === b.a), yT = yAras(b.a), yG = n ? yT - 26 - 5 * (n - 1) : yT;
+  sorokLaluan(); pilihPapan(false); kawal.autoRotate = false; sorot(null); petua(''); tutupHasil(); const n = KOD.indexOf(b.a) - 1, a = D.aras.find((x) => x.k === b.a), yT = yAras(b.a), yG = n ? yT - 26 - 5 * (n - 1) : yT;
   S = 'lawat'; K = b.a; B = b; document.body.className = 'mod-lawat'; $('l-ke').textContent = b.n; $('l-aras').textContent = n ? `${a.n}, ${n} ${n > 1 ? 'floors' : 'floor'} up` : 'Ground Floor, no stairs'; $('lawat').classList.remove('sorok'); lukisUI();
   susunLaluan(b, n, yG); halaman.position.y = yG - PK[1]; lantai.position.y = yG - 6; const q = pasangLaluan(b, n, yG, yT), akhir = q.P[q.P.length - 1], th = -0.42, ph = 0.98;
   const sudut = [...q.P]; for (const [x, z] of [[-17, -19], [17, -19], [17, 9], [-17, 9]]) { sudut.push(new THREE.Vector3(x, yT + 1, z)); if (n) sudut.push(new THREE.Vector3(x, yG, z)); }
