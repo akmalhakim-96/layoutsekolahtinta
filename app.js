@@ -90,7 +90,7 @@ function papanKecil(b, rangkaP, kotakP) { // memenuhi lebar bilik dan menghadap 
   g.fillStyle = '#fff'; g.fillRect(0, 0, 640, k.height); g.font = `800 ${f * P}px Poppins, sans-serif`; g.fillStyle = '#1d3fbb'; g.textAlign = 'center'; g.textBaseline = 'middle'; baris.forEach((q, i) => g.fillText(q, 320, k.height * 0.43 + (i - (baris.length - 1) / 2) * f * P * 0.98)); { const l = lebar * f * P * 0.42, y = k.height * 0.88; g.strokeStyle = '#ffc531'; g.lineWidth = 0.14 * P; g.lineCap = 'round'; g.beginPath(); g.moveTo(320 - l, y + 3); g.quadraticCurveTo(320, y - 5, 320 + l, y); g.stroke(); }
   const x = new THREE.CanvasTexture(k); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; const G = new THREE.Group(), muka = new THREE.Mesh(new THREE.PlaneGeometry(w, t), new THREE.MeshBasicMaterial({ map: x, fog: false, toneMapped: false })), bingkai = new THREE.Mesh(kotakP, rangkaP); bingkai.scale.set(w + 0.26, t + 0.26, 0.1); bingkai.castShadow = true; muka.position.z = 0.06; G.add(bingkai, muka); G.visible = false;
   G.position.set(dewan ? -8.3 : b.x, b.y + 2.2, dewan ? 14.3 : /garden/.test(b.id) ? b.z + b.d / 2 + 1 : b.z - b.d / 2 - t / 2 + 0.75); // di atas dinding belakang: meja guru tetap nampak
-  aras[b.a].add(G); papanTelefon.push(G);
+  aras[b.a].add(G); papanTelefon.push(G); G.userData.b = b;
 }
 async function pasangPapan() {
   await Promise.race([document.fonts?.load('800 100px Poppins').catch(() => 0), new Promise((r) => setTimeout(r, 2500))]);
@@ -101,7 +101,7 @@ async function pasangPapan() {
     let f = 154; do { f -= 4; g.font = `800 ${f}px Poppins, sans-serif`; } while (Math.max(...baris.map((q) => g.measureText(q).width)) > 690); g.fillStyle = '#1d3fbb'; baris.forEach((q, i) => g.fillText(q, 384, H * 0.44 + (i - (baris.length - 1) / 2) * f * 1.02)); const l = Math.max(...baris.map((q) => g.measureText(q).width)) / 2, yG = H - (dua ? 42 : 70); g.strokeStyle = '#ffc531'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(384 - l * 0.8, yG); g.quadraticCurveTo(384, yG - 12, 384 + l * 0.8, yG - 2); g.stroke();
     const x = new THREE.CanvasTexture(k); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; const P = new THREE.Group(), kotakM = (m, sx, sy, sz, px, py, pz) => { const q = new THREE.Mesh(kotakP, m); q.scale.set(sx, sy, sz); q.position.set(px, py, pz); q.castShadow = true; P.add(q); };
     kotakM(rangkaP, w + 0.16, t + 0.16, 0.08, 0, 0, 0); const muka = new THREE.Mesh(new THREE.PlaneGeometry(w, t), new THREE.MeshBasicMaterial({ map: x, fog: false, toneMapped: false })); muka.position.z = 0.05; P.add(muka); if (papanTulis(b)) kotakM(rangkaP, w * 0.7, 0.05, 0.16, 0, -t / 2 - 0.1, 0.1); if (papanTulis(b)) pen.forEach((m, i) => kotakM(m, 0.24, 0.06, 0.06, (i - 1) * 0.36, -t / 2 - 0.05, 0.12));
-    P.rotation.x = -0.3; P.position.set(b.id === 'l1-hall' ? 7.5 : b.x, b.y + 0.95 + t / 2, b.id === 'l1-hall' ? -18.2 : /garden/.test(b.id) ? b.z + b.d / 2 - 0.4 : b.z - b.d / 2 + 0.5); aras[b.a].add(P); papanKelas.push(P); papanKecil(b, rangkaP, kotakP); // condong sedikit supaya boleh dibaca dari atas
+    P.rotation.x = -0.3; P.position.set(b.id === 'l1-hall' ? 7.5 : b.x, b.y + 0.95 + t / 2, b.id === 'l1-hall' ? -18.2 : /garden/.test(b.id) ? b.z + b.d / 2 - 0.4 : b.z - b.d / 2 + 0.5); aras[b.a].add(P); papanKelas.push(P); P.userData.b = b; papanKecil(b, rangkaP, kotakP); // condong sedikit supaya boleh dibaca dari atas
   }
 }
 
@@ -395,6 +395,7 @@ function sasaran(x, y) {
   tikus.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); sinar.setFromCamera(tikus, cam);
   if (S === 'rumah') return sinar.intersectObject(bangunan, true).length ? 'buka' : null;
   if (S === 'susun') { const h = sinar.intersectObjects(KOD.slice(0, 7).map((k) => aras[k]), true)[0]; if (!h) return null; let o = h.object; while (o && !o.userData.k) o = o.parent; return o?.userData.k || null; }
+  for (const q of sinar.intersectObjects([...papanKelas, ...papanTelefon].filter((q) => q.visible && q.userData.b.a === K), true)) { const b = q.object.parent.userData.b; if (b) return b; } // tekan papan = pilih biliknya, walaupun papan berada di atas bilik lain
   satah.constant = -(yAras(K) + 0.5); const p = sinar.ray.intersectPlane(satah, v); if (!p) return null;
   return D.bilik.filter((b) => b.a === K && Math.abs(p.x - b.x) < b.w / 2 && Math.abs(p.z - b.z) < b.d / 2).sort((a, b) => a.w * a.d - b.w * b.d)[0] || null;
 }
