@@ -374,44 +374,24 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'Escape' || e.key === 'Backspace') balik(); else if (e.key === 'Enter' && S === 'bilik' && e.target === document.body) lawat(B); else if (e.key.toLowerCase() === 'f') $('b-penuh').click(); else if (e.key === 'Home') pergi('rumah'); else if (e.key === '/') { e.preventDefault(); teks.focus(); }
 });
 
-// ---------- pembuka: video ke sekolah -> "Welcome to Sekolah Tinta" -> bangunan biru menjadi 3D -> pusingan 360
-const PEMBUKA = { video: 'shah-alam.mp4', hd: null, // null = belum ada; hd untuk skrin besar; fail ringan untuk telefon dan internet perlahan
-  sebut: 11.7, // saat tulisan "Welcome to Sekolah Tinta" keluar
-  // kamera pada bingkai terakhir video, dalam koordinat model: bangunan biru 3D bertindih tepat dengan bangunan dalam video
-  pos: [-68.6443, 70.8038, 118.3337], arah: [0.6852, -0.3694, -0.6277], atas: [0.2560, 0.9290, -0.2672], fov: 41.207 };
-let rehatLukis = false, pembuka = null; // fungsi "teruskan" bagi langkah semasa
+// ---------- pembuka: "Welcome to Sekolah Tinta" -> bangunan biru menjadi 3D -> pusingan 360 (kira-kira 4 saat, tanpa video)
+let pembuka = null; // teruskan segera
 const potongBiru = new THREE.Plane(new THREE.Vector3(0, 1, 0), 60); // songsang bagi `potong`: biru di atas garis imbas, sebenar di bawah
-const TANAH = /asph|turf|kerb|yellow|grey|sign/, DEPAN = new THREE.Plane(new THREE.Vector3(0, 0, -1), 29); // tanah dan pagar tidak dibirukan, sama seperti dalam video
+const TANAH = /asph|turf|kerb|yellow|grey|sign/, DEPAN = new THREE.Plane(new THREE.Vector3(0, 0, -1), 29); // tanah dan pagar tidak dibirukan
 function binaBiru() {
   const g = new THREE.Group(), kulit = new THREE.MeshLambertMaterial({ color: 0x2a7de0, emissive: 0x0a3f9c, emissiveIntensity: 0.75, fog: false, side: THREE.DoubleSide, clippingPlanes: [potongBiru, DEPAN] }), tepi = new THREE.LineBasicMaterial({ color: 0x9fe0ff, fog: false, toneMapped: false, transparent: true, opacity: 0.75, clippingPlanes: [potongBiru, DEPAN] });
   bangunan.updateMatrixWorld(true); bangunan.traverse((o) => { if (!o.isMesh || TANAH.test(o.material.name)) return; const e = new THREE.EdgesGeometry(o.geometry, 35); for (const x of [new THREE.Mesh(o.geometry, kulit), new THREE.LineSegments(e, tepi)]) { x.matrixAutoUpdate = false; x.matrix.copy(o.matrixWorld); g.add(x); } });
   g.buang = () => { scene.remove(g); g.children.forEach((x) => x.isLineSegments && x.geometry.dispose()); kulit.dispose(); tepi.dispose(); }; return g;
 }
 const tunggu = (ms) => new Promise((r) => { const t = setTimeout(r, ms); pembuka = () => { clearTimeout(t); r(); }; });
-const ringankan = (v) => { if (!v.src.endsWith(PEMBUKA.hd)) return; const t = v.currentTime, main = !v.paused; v.src = PEMBUKA.video; if (t) v.addEventListener('loadedmetadata', () => { v.currentTime = t; }, { once: true }); if (main) v.play().catch(() => 0); };
-const sediaVideo = (v) => new Promise((r) => { // tunggu video HD cukup dimuat; lebih 12 saat: guna fail ringan
-  if (v.readyState >= 4 || !v.src.endsWith(PEMBUKA.hd)) return r(); const t = setTimeout(() => { ringankan(v); r(); }, 12000), ok = () => { clearTimeout(t); r(); }; v.addEventListener('canplaythrough', ok, { once: true }); v.addEventListener('error', () => { ringankan(v); ok(); }, { once: true }); v.load(); });
-function mainVideo(v) { // tamat bila habis, dilangkau, gagal, atau tersangkut lebih 12 saat
-  return new Promise((r) => { let akhir = performance.now(), lalu = -1; const jaga = setInterval(() => { if (v.currentTime !== lalu) { lalu = v.currentTime; akhir = performance.now(); } else if (performance.now() - akhir > 12000) habis(); else if (performance.now() - akhir > 2500) ringankan(v); }, 500), habis = () => { clearInterval(jaga); v.pause(); r(); }; pembuka = habis; v.onended = habis; v.onerror = () => (v.src.endsWith(PEMBUKA.hd) ? ringankan(v) : habis()); v.play().catch(() => { v.muted = true; v.play().catch(habis); }); });
-}
-const fovVideo = () => { const a = innerWidth / innerHeight, t = Math.tan(PEMBUKA.fov * Math.PI / 360); return a > 1 && a <= 16 / 9 ? PEMBUKA.fov : Math.atan(t * 16 / 9 / a) * 360 / Math.PI; }; // ikut cara video dipotong pada skrin (cover; contain bila menegak)
-async function mulaPembuka(v) {
-  const P = $('pembuka'), M = $('muat'), me = (terbangKini = { batal: false }), langit = LANGIT.malam[1].clone(); LANGIT.malam[1].set(0x0c2450); document.body.className = 'mod-pembuka'; kawal.enabled = false;
-  const p0 = new THREE.Vector3(...PEMBUKA.pos), d0 = new THREE.Vector3(...PEMBUKA.arah), q0 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(p0, d0.clone().add(p0), new THREE.Vector3(...PEMBUKA.atas)));
-  const letak = () => { cam.position.copy(p0); cam.quaternion.copy(q0); cam.fov = fovVideo(); cam.updateProjectionMatrix(); };
-  const biru = binaBiru(); scene.add(biru); tukarSuasana(1); bangunan.visible = false; potong.constant = -5; potongBiru.constant = 5; letak(); renderer.render(scene, cam); // sediakan dahulu supaya peralihan tidak tersekat
-  M.querySelector('span').textContent = 'Preparing the film'; await sediaVideo(v); M.querySelector('div').remove(); M.querySelector('span').remove(); const b = el('button', 'utama', 'Start'); M.append(b); b.focus();
-  let tamat; await new Promise((r) => { const mula = () => { pembuka = null; tamat = mainVideo(v); r(); }; b.onclick = mula; pembuka = mula; }); rehatLukis = true;
-  P.hidden = false; const x = el('button', 'kedua', 'Skip'); x.onclick = () => pembuka?.(); const p = el('p', '', 'Welcome to'); p.append(el('strong', '', 'Sekolah Tinta')); P.append(v, p, x); M.style.opacity = 0; M.style.pointerEvents = 'none'; setTimeout(() => M.remove(), 800);
-  v.ontimeupdate = () => { if (v.currentTime >= PEMBUKA.sebut) p.classList.add('ada'); };
-  await tamat; rehatLukis = false; letak(); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); v.classList.add('pudar'); p.classList.add('ada');
-  // kamera meneruskan gerakan video, kemudian perlahan ke sudut utama
-  const h = kecil(), T = h ? new THREE.Vector3(0, 6, 0) : new THREE.Vector3(-12, 11, -5), skrin = cam.aspect, p1 = new THREE.Vector3().setFromSphericalCoords((h ? 66 : 86) * nisbah(), 0.98, -0.42).add(T), q1 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(p1, T, THREE.Object3D.DEFAULT_UP)), f0 = cam.fov;
-  const kamera = anim(6.4, (t) => { const e = 0.85 * (t * t * t - 2 * t * t + t) + 3 * t * t - 2 * t * t * t, w = lembut(t); cam.position.lerpVectors(p0, p1, e); cam.quaternion.slerpQuaternions(q0, q1, w); cam.fov = f0 + (38 - f0) * w; cam.updateProjectionMatrix(); });
-  await tunggu(1900); pembuka = null; x.remove(); v.remove(); v.removeAttribute('src'); v.load(); bangunan.visible = true; cincin.visible = true; setTimeout(() => p.classList.remove('ada'), 700);
-  const imbas = anim(2.3, (t) => { const y = -5 + 34 * lembut(t); potong.constant = y; potongBiru.constant = -y; cincin.position.y = y; cincin.material.opacity = Math.sin(Math.PI * jepit(t)) ** 0.5; }); anim(1.6, (t) => tukarSuasana(1 - lembut(t)), 1.2);
-  await imbas; cincin.visible = false; potong.constant = 60; biru.buang(); await kamera; tukarSuasana(0); LANGIT.malam[1].copy(langit); kawal.target.copy(T); kawal.enabled = true; if (terbangKini === me) terbangKini = null;
-  P.remove(); document.body.className = 'mod-rumah'; $('mula').classList.remove('sorok'); senyap = 0; pandang('rumah', cam.aspect === skrin ? 0.01 : 0.6);
+async function mulaPembuka() {
+  const P = $('pembuka'), M = $('muat'), langit = LANGIT.malam[1].clone(); LANGIT.malam[1].set(0x0c2450); document.body.className = 'mod-pembuka';
+  const biru = binaBiru(); scene.add(biru); tukarSuasana(1); bangunan.visible = false; potong.constant = -5; potongBiru.constant = 5;
+  kawal.target.set(kecil() ? 0 : -6, 9, -3); cam.position.setFromSphericalCoords((kecil() ? 90 : 120) * nisbah(), 1.05, -0.85).add(kawal.target); cam.lookAt(kawal.target); renderer.render(scene, cam); // sediakan dahulu supaya peralihan tidak tersekat
+  P.hidden = false; const p = el('p', '', 'Welcome to'); p.append(el('strong', '', 'Sekolah Tinta')); P.append(p); P.onclick = () => pembuka?.(); M.style.opacity = 0; M.style.pointerEvents = 'none'; setTimeout(() => M.remove(), 800);
+  const kamera = pandang('rumah', 4.4); requestAnimationFrame(() => p.classList.add('ada')); await tunggu(1700); pembuka = null; bangunan.visible = true; cincin.visible = true; setTimeout(() => p.classList.remove('ada'), 600);
+  const imbas = anim(1.9, (t) => { const y = -5 + 34 * lembut(t); potong.constant = y; potongBiru.constant = -y; cincin.position.y = y; cincin.material.opacity = Math.sin(Math.PI * jepit(t)) ** 0.5; }); anim(1.4, (t) => tukarSuasana(1 - lembut(t)), 0.9);
+  await imbas; cincin.visible = false; potong.constant = 60; biru.buang(); await kamera; tukarSuasana(0); LANGIT.malam[1].copy(langit); P.remove(); document.body.className = 'mod-rumah'; $('mula').classList.remove('sorok'); senyap = 0;
 }
 
 // ---------- gelung
@@ -423,7 +403,7 @@ function terapGeser(dt) { // alih gambar supaya bangunan berada di tengah ruangn
 }
 function gelung(t) {
   const dt = Math.min(lawatan || document.body.className === 'mod-pembuka' ? 0.12 : 0.05, (t - lalu) / 1000); lalu = t; saiz(); maju(dt, t);
-  if (rehatLukis) return; terapGeser(dt); kubah.position.copy(cam.position); renderer.render(scene, cam); lukisLabel();
+  terapGeser(dt); kubah.position.copy(cam.position); renderer.render(scene, cam); lukisLabel();
 }
 function maju(dt, t) {
   for (const g of [...gerak]) { g.t += dt; if (g.t < 0) continue; const k = jepit(g.t / g.d); g.f(k); if (k >= 1) { gerak.delete(g); g.r(); } }
@@ -433,7 +413,6 @@ function maju(dt, t) {
 }
 (async () => {
   try {
-    let filem = null; if (!location.hash.slice(1)) { filem = el('video'); Object.assign(filem, { src: !kecil() && innerWidth * devicePixelRatio >= 1200 && PEMBUKA.hd && !navigator.connection?.saveData ? PEMBUKA.hd : PEMBUKA.video, preload: 'auto', playsInline: true }); }
     const [d, u, a, b, c] = await Promise.all([fetch('data.json').then((r) => r.json()), fetch('rute.json').then((r) => r.json()), gltf('m/sekolah_tinta.glb', 34), gltf('m/sekitar.glb', 22), gltf('m/aras.glb', 40)]);
     D = d; Rute = u; bangunan = a; sekitar = b; semua = c; sediaBangunan(a); sediaSekitar(b); sediaAras(c); sediaHalaman(); await pasangPapan(); scene.add(a, b, c); bar(4);
     for (const x of D.aras) { const e = el('button', '', huruf(x.k)); e.dataset.k = x.k; e.setAttribute('aria-label', x.n); e.title = x.n; e.onclick = () => keAras(x.k); $('rel').append(e); }
@@ -441,7 +420,7 @@ function maju(dt, t) {
     kawal.target.set(10, 60, 0); cam.position.set(-150, 175, 330); cam.lookAt(kawal.target); renderer.compile(scene, cam);
     for (const k of KOD) aras[k].visible = true; renderer.render(scene, cam); for (const k of KOD) aras[k].visible = false;
     renderer.setAnimationLoop(gelung); const h = location.hash.slice(1); self.__uji = { maju, lawat, pergi, keBilik, keAras, keadaan: () => [S, K, B?.id, !!terbangKini, gerak.size], D };
-    if (!h) await mulaPembuka(filem); else { $('muat').style.opacity = 0; setTimeout(() => $('muat').remove(), 800); await pandang('rumah', 3.4); $('mula').classList.toggle('sorok', S !== 'rumah'); senyap = 0; }
+    if (!h) await mulaPembuka(); else { $('muat').style.opacity = 0; setTimeout(() => $('muat').remove(), 800); await pandang('rumah', 3.4); $('mula').classList.toggle('sorok', S !== 'rumah'); senyap = 0; }
     const r = D.bilik.find((x) => x.id === h), l = D.aras.find((x) => 'level-' + huruf(x.k).toLowerCase() === h); if (r) keBilik(r); else if (l) keAras(l.k); else if (h === 'levels') pergi('susun');
     self.__siap = 1;
   } catch (e) { console.error(e); $('muat').querySelector('span').textContent = 'This device could not open the 3D view. Please try another browser.'; }

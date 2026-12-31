@@ -6,7 +6,7 @@ Repo ini AWAM dan terus menjadi laman https://layout.sekolahtinta.my (GitHub Pag
 
 ## Keputusan Sir
 - Tekan kelas: kamera kekal di LUAR bangunan (POV di dalam memeningkan Sir). Garisan emas melukis dari pagar depan, ke pintu utama, naik TANGGA belakang kiri, sampai ke kelas; kamera hanya mendekat perlahan ikut garisan, tanpa pusingan. Kemudian kad gambar dan maklumat ringkas. Anak panah dan pin merah. Maksimum 6 saat (`HAD` dalam app.js).
-- Pembukaan (untuk pembentangan): logo penuh tanpa kotak putih di atas latar langit, butang Start, video pendek Shah Alam 13 saat (`shah-alam.mp4`; Sir tak mahu versi KLCC yang panjang, `intro*.mp4` tidak dipakai), "Welcome to Sekolah Tinta", bangunan biru bertukar menjadi 3D, terus ke pusingan 360. Ada Skip. Pautan terus (`#id-bilik`) melangkau pembukaan.
+- Pembukaan (laman kini untuk umum): TIADA video dan tiada butang Start. Logo penuh semasa memuat, "Welcome to Sekolah Tinta", bangunan biru bertukar menjadi 3D (kira-kira 4 saat), terus ke pusingan 360. Tekan skrin untuk mempercepat. Pautan terus (`#id-bilik`) melangkau pembukaan.
 - Pusingan di paparan utama dari ATAS: kamera tidak boleh turun hingga menembusi bangunan jiran (had dalam `pandang`).
 - Animasi sentiasa dimainkan, termasuk pada iPad atau telefon yang menghidupkan Reduce Motion. Jangan pulihkan `prefers-reduced-motion`.
 - Mod tangan (kamera) DIBUANG atas permintaan Sir. Jangan tambah semula.
@@ -17,7 +17,7 @@ Repo ini AWAM dan terus menjadi laman https://layout.sekolahtinta.my (GitHub Pag
 
 ## Fail
 - `app.js`: pentas three.js, keadaan rumah > susun > aras > bilik, `lawat()` = laluan ke bilik, dilihat dari luar. `self.__uji` untuk ujian; `__uji.maju(dt, t)` memajukan animasi tanpa melukis.
-- `mulaPembuka()` dan `PEMBUKA` dalam app.js: kamera bingkai terakhir video pembukaan dijajarkan dengan model 3D. Jika video ditukar, kemas kini `pos`, `arah`, `atas`, `fov` dan `sebut`.
+- `mulaPembuka()` dalam app.js: pembukaan pendek tanpa video.
 - `data.json`: aras dan bilik (`f` gambar, `v` video, `dk` jiran). `rute.json`: laluan lantai, `naik` (pintu ke tangga) dan `r[id]`.
 - `m/aras.glb` model aras, `m/sekolah_tinta.glb` bangunan, `m/sekitar.glb` persekitaran, `film.mp4` filem pendek.
 - Tiada langkah binaan. Uji dengan Playwright (swiftshader) pada 1280x720 dan 390x780.

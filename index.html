@@ -52,7 +52,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 #kaki{display:flex;gap:8px;padding:14px 16px;border-top:1px solid var(--line)}#kaki button{flex:1;min-height:50px;border-radius:9px;background:#eef3f7;font-weight:700}#kaki button:hover{background:#dfe8f0}#kaki .utama{background:var(--sun);font-size:17px;padding:0 10px}
 #besar{position:fixed;inset:0;background:rgba(6,14,30,.94);z-index:20;display:grid;place-items:center;padding:16px}#besar video{width:min(100%,calc((100vh - 32px)*16/9))}#besar img,#besar video{max-width:100%;max-height:calc(100vh - 32px);border-radius:8px;display:block}#besar .ikon{position:absolute;right:16px;top:16px}
 #muat{position:fixed;inset:0;background:linear-gradient(#a9d0f0,#e6f3fb);z-index:30;display:grid;place-content:center;justify-items:center;gap:20px;color:var(--ink);font-weight:600;transition:opacity .7s;text-align:center;padding:20px}#muat img{width:min(420px,76vw)}#muat div{width:min(320px,70vw);height:10px;border-radius:5px;background:rgba(16,32,43,.16);overflow:hidden}#muat i{display:block;height:100%;width:0;background:var(--blue);transition:width .25s}
-#pembuka{position:fixed;inset:0;z-index:28;color:#fff}#pembuka video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#050d20;transition:opacity .9s}#pembuka video.pudar{opacity:0}#pembuka button{position:absolute;right:24px;bottom:24px}
+#pembuka{position:fixed;inset:0;z-index:28;color:#fff}
 #pembuka p{position:absolute;left:0;right:0;top:7%;margin:0;padding:0 20px;text-align:center;font-weight:700;font-size:clamp(22px,3vw,40px);line-height:1.1;text-shadow:0 2px 24px rgba(3,10,28,.7);opacity:0;transform:translateY(16px);transition:opacity .7s,transform .9s cubic-bezier(.2,.9,.2,1)}#pembuka p.ada{opacity:1;transform:none}#pembuka strong{display:block;font-weight:800;font-size:clamp(44px,8vw,112px);letter-spacing:-.025em;line-height:1.02}
 .mod-pembuka #atas,.mod-pembuka #mula{opacity:0;pointer-events:none}
 #lawat{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);display:flex;gap:22px;align-items:center;background:var(--paper);border-radius:14px;padding:12px 14px 12px 24px;z-index:6;transition:opacity .4s;max-width:calc(100vw - 20px)}#lawat strong{display:block;font-size:26px;font-weight:800;line-height:1.15}#lawat span{color:var(--mute);font-weight:600;white-space:nowrap}
@@ -68,7 +68,6 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
  #bilik{left:8px;right:8px;width:auto;top:auto;bottom:8px;max-height:62vh}#bilik.sorok{transform:translateY(60px)}#jalur{aspect-ratio:16/8}#isi{padding:16px}#letak{margin-top:12px;padding:8px}#letak b{width:48px;height:48px;font-size:23px}#kaki{padding:10px}
  #petua{bottom:auto;top:126px;font-size:14px;padding:8px 14px}
 }
-@media(orientation:portrait){#pembuka video{object-fit:contain}}
 @media(max-height:520px) and (min-width:821px){#rel{top:84px;bottom:10px;transform:none;gap:4px}#rel button{flex:1;height:auto;min-height:0;font-size:16px;border-radius:9px}#rel button[aria-current=true]{font-size:18px}#petua{display:none}#bilik{top:76px;bottom:8px}#jalur{aspect-ratio:16/7}#kaki{padding:8px}#kaki button{min-height:44px;font-size:15px}}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
