@@ -13,7 +13,8 @@ Repo ini AWAM dan terus menjadi laman https://layout.sekolahtinta.my (GitHub Pag
 - Semua aras (`tataSusun`): bangunan dan nama aras ada ruang masing-masing, dikira ikut saiz skrin (telefon, tablet, laptop, skrin besar). Tidak boleh bertindih walaupun bangunan dipusing.
 - Nama bilik di paparan aras (`tataAras`) mesti kecil dan tidak menutup susun atur: gaya peta pada telefon, papan nama 3D pada laptop, tablet dan skrin besar.
 - Papan nama 3D di depan setiap bilik (`pasangPapan`); kelas dan makmal: papan putih di sebelah meja guru. Lif, tangga dan tandas TIADA papan.
-- Nama aras: Basement (Parking), G (Office), M (Classrooms), 1 (Hall), 2 (Labs), 3 (Classrooms), 4 (Classrooms). Pelan kelas ikut 2027. Bilik CCTV dan stor sengaja tidak dilabel; masjid di sebelah sekolah tidak dilabel.
+- Level 1 ialah **Multi-Purpose Hall** (bukan "Hall"), dengan 4 gelanggang (`pasangGelanggang`), dari depan ke belakang: Badminton, Futsal & Netball (satu gelanggang: garisan futsal merah, bola jaring kuning), Dodgeball, Sepak Takraw. Label kecil. Kerusi dewan disorok.
+- Nama aras: Basement (Parking), G (Office), M (Classrooms), 1 (Multi-Purpose Hall), 2 (Labs), 3 (Classrooms), 4 (Classrooms). Pelan kelas ikut 2027. Bilik CCTV dan stor sengaja tidak dilabel; masjid di sebelah sekolah tidak dilabel.
 
 ## Fail
 - `app.js`: pentas three.js, keadaan rumah > susun > aras > bilik, `lawat()` = laluan ke bilik, dilihat dari luar. `self.__uji` untuk ujian; `__uji.maju(dt, t)` memajukan animasi tanpa melukis.
