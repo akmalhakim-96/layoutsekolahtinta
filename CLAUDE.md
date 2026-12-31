@@ -8,6 +8,7 @@ Repo ini AWAM dan terus menjadi laman https://layout.sekolahtinta.my (GitHub Pag
 - Tekan kelas: kamera kekal di LUAR bangunan (POV di dalam memeningkan Sir). Garisan emas melukis dari pagar depan, ke pintu utama, naik TANGGA belakang kiri, sampai ke kelas; kamera hanya mendekat perlahan ikut garisan, tanpa pusingan. Kemudian kad gambar dan maklumat ringkas. Anak panah dan pin merah. Maksimum 6 saat (`HAD` dalam app.js).
 - Pembukaan (untuk pembentangan): logo penuh tanpa kotak putih di atas latar langit, butang Start, video pendek Shah Alam 13 saat (`shah-alam.mp4`; Sir tak mahu versi KLCC yang panjang, `intro*.mp4` tidak dipakai), "Welcome to Sekolah Tinta", bangunan biru bertukar menjadi 3D, terus ke pusingan 360. Ada Skip. Pautan terus (`#id-bilik`) melangkau pembukaan.
 - Pusingan di paparan utama dari ATAS: kamera tidak boleh turun hingga menembusi bangunan jiran (had dalam `pandang`).
+- Animasi sentiasa dimainkan, termasuk pada iPad atau telefon yang menghidupkan Reduce Motion. Jangan pulihkan `prefers-reduced-motion`.
 - Mod tangan (butang tangan atau kekunci H): satu tangan 5 jari ditahan = pilih; satu tangan digenggam dan digerakkan = pusing; dua tangan = pusing dan zum. Hanya bila dihidupkan; tetikus sentiasa berfungsi. Video kamera tidak meninggalkan peranti.
 - Nama aras: Basement (Parking), G (Office), M (Classrooms), 1 (Hall), 2 (Labs), 3 (Classrooms), 4 (Classrooms). Pelan kelas ikut 2027. Bilik CCTV dan stor sengaja tidak dilabel; masjid di sebelah sekolah tidak dilabel.
 

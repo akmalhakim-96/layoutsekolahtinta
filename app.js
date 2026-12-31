@@ -8,7 +8,7 @@ const KOD = ['B', 'G', 'M', 'L1', 'L2', 'L3', 'L4', 'R'];
 const PK = [-3, 1.2, 5.6, 9.6, 13.7, 17.9, 21.8, 26.4];            // tinggi sebenar setiap aras
 const EX = [0.8, 9.8, 18.8, 27.8, 36.8, 45.8, 54.8, 65.3];         // tinggi bila dibuka
 const WARNA = { kelas: '#ffb43c', makmal: '#22b883', pejabat: '#f0587a', dewan: '#8f74f0', surau: '#7fbf3a', tandas: '#4aa8f0', kemudahan: '#e6c43c', lif_tangga: '#8a9aac', parkir: '#8a9aac', pintu: '#1d3fbb' };
-const TENANG = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Animasi ialah isi laman ini, jadi ia dimainkan juga pada peranti yang menghidupkan Reduce Motion (keputusan Sir); gerakannya perlahan dan ada Skip.
 const kecil = () => innerWidth <= 820;
 const lembut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const jepit = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -16,7 +16,8 @@ const huruf = (k) => k.replace('L', '');
 
 // ---------- pentas
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, kecil() ? 1.75 : 2));
+const tajam = () => Math.min(devicePixelRatio, kecil() ? 1.75 : matchMedia('(pointer: coarse)').matches ? 1.5 : 2); // tablet: skrin besar, kuasa grafik seperti telefon
+renderer.setPixelRatio(tajam());
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.98;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.localClippingEnabled = true;
 $('pentas').append(renderer.domElement);
@@ -82,7 +83,6 @@ function sediaAras(g) {
 // ---------- animasi
 const gerak = new Set();
 function anim(d, f, tunda = 0) { // f(0..1)
-  if (TENANG) { f(1); return Promise.resolve(); }
   return new Promise((r) => { const g = { t: -tunda, d, f, r, batal: false }; gerak.add(g); g.stop = () => { gerak.delete(g); r(); }; });
 }
 let terbangKini = null;
@@ -154,7 +154,7 @@ async function pergi(s, k = null, b = null, rekod = true, tempoh) {
   sorokLaluan(); if (s === S && k === K && b === B) return;
   const lama = S; S = s; K = k; B = b; if (!sibuk) sibuk = true; petua(''); tutupHasil();
   document.body.className = 'mod-' + s;
-  if (lama === 'rumah' && s !== 'rumah') { bukaBangunan(); if (s !== 'susun') setTimeout(() => (S === s ? susunAras() : 0), TENANG ? 0 : 2300); }
+  if (lama === 'rumah' && s !== 'rumah') { bukaBangunan(); if (s !== 'susun') setTimeout(() => (S === s ? susunAras() : 0), 2300); }
   else if (s === 'rumah') tutupBangunan(); else susunAras();
   sorot(b); lukisUI(); if (rekod) try { history.replaceState(null, '', '#' + (b ? b.id : k ? 'level-' + huruf(k).toLowerCase() : s === 'susun' ? 'levels' : '')); } catch { /* bingkai tertutup */ }
   if (lama === 'rumah' && (s === 'aras' || s === 'bilik')) { const s0 = s; await pandang('susun', 2.3); if (S !== s0 || K !== k || B !== b) return; }
@@ -292,7 +292,7 @@ function besar(src, alt, video) {
   const x = el('button', 'ikon'); x.setAttribute('aria-label', 'Close'); x.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg>'; x.onclick = tutupBesar; b.append(m, x); b.onclick = (e) => { if (e.target === b) tutupBesar(); }; b.hidden = false; x.focus();
 }
 const tutupBesar = () => { $('besar').hidden = true; $('besar').textContent = ''; };
-const jalurKe = (n) => { const j = $('jalur'); const i = Math.round(j.scrollLeft / j.clientWidth) + n, m = j.children.length; j.scrollTo({ left: ((i + m) % m) * j.clientWidth, behavior: TENANG ? 'auto' : 'smooth' }); };
+const jalurKe = (n) => { const j = $('jalur'); const i = Math.round(j.scrollLeft / j.clientWidth) + n, m = j.children.length; j.scrollTo({ left: ((i + m) % m) * j.clientWidth, behavior: 'smooth' }); };
 
 // ---------- cari kelas
 let kini = 0; const teks = $('c-teks'), hasil = $('hasil');
@@ -404,7 +404,7 @@ async function mulaPembuka(v) {
 let lebar = 0, tinggi = 0, lalu = performance.now();
 function saiz() { const w = innerWidth, h = innerHeight; if (w === lebar && h === tinggi) return; const dulu = lebar; lebar = w; tinggi = h; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); L.forEach((o) => (o.w = o.h = 0)); if (dulu && D && !terbangKini && !lawatan) pandang(S, 0.6); }
 let bilBingkai = 0, jumBingkai = 0;
-const pulihTajam = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, kecil() ? 1.75 : 2)); renderer.setSize(innerWidth, innerHeight, false); };
+const pulihTajam = () => { renderer.setPixelRatio(tajam()); renderer.setSize(innerWidth, innerHeight, false); };
 function ikutKuasa(ms) { // hanya semasa mod tangan pada peranti perlahan: turunkan ketajaman sedikit demi sedikit supaya gerakan kekal lancar
   if (document.hidden || ms > 250 || !tamatTangan) { bilBingkai = jumBingkai = 0; return; } jumBingkai += ms; if (++bilBingkai < 45) return;
   const purata = jumBingkai / bilBingkai, r = renderer.getPixelRatio(); bilBingkai = jumBingkai = 0; const lantaiR = Math.min(r, 1.35); if (purata > 28 && r > lantaiR) { renderer.setPixelRatio(Math.max(lantaiR, r - 0.25)); renderer.setSize(innerWidth, innerHeight, false); }
@@ -417,7 +417,7 @@ function gelung(t) {
 function maju(dt, t) {
   for (const g of [...gerak]) { g.t += dt; if (g.t < 0) continue; const k = jepit(g.t / g.d); g.f(k); if (k >= 1) { gerak.delete(g); g.r(); } }
   gerakLaluan(t);
-  senyap += dt; if (!terbangKini) { kawal.autoRotate = !TENANG && !tekan && ((S === 'rumah' && senyap > 1.2) || (S === 'susun' && senyap > 7)); kawal.update(dt); }
+  senyap += dt; if (!terbangKini) { kawal.autoRotate = !tekan && ((S === 'rumah' && senyap > 1.2) || (S === 'susun' && senyap > 7)); kawal.update(dt); }
   if (S === 'bilik' && kotak.visible) kotak.children[0].material.opacity = 0.13 + 0.07 * Math.sin(t / 420);
 }
 (async () => {
